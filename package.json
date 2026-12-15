@@ -1,0 +1,8 @@
+{
+  "name": "personal-website",
+  "private": true,
+  "description": "Static site in simple-web/, served by Vercel (see vercel.json). There is no build step.",
+  "engines": {
+    "node": "26.x"
+  }
+}
