@@ -1,108 +1,1615 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jazz Chord Tone Trainer</title><style>
-*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit;border:1px solid #111;background:#fff;color:#111;padding:.65rem .9rem}button{cursor:pointer}button:disabled{color:#aaa;border-color:#aaa;cursor:not-allowed}.primary{background:#111;color:#fff}.quiet{border:0;padding:.3rem;background:transparent;font-size:.76rem;letter-spacing:.07em}main{max-width:980px;margin:auto;padding:28px 28px 40px}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:.8rem;letter-spacing:.13em;font-weight:500;margin:0}.settings{border-top:1px solid #ddd;margin-top:22px;padding:20px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 28px}.settings[hidden]{display:none}.settings label,.settings select{display:block;margin-top:4px}.settings fieldset{border:0;margin:0;padding:0}.settings legend{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;margin-bottom:7px}.small{font-size:.72rem;padding:.3rem .5rem;margin:0 .4rem .35rem 0}.check{display:inline-block!important;margin:0 .8rem .35rem 0!important;font-size:.86rem}.check input{margin:0 .28rem 0 0;padding:0}details{display:inline-block;margin-right:1rem;vertical-align:top;font-size:.86rem}details summary{cursor:pointer}.trainer{text-align:center;min-height:480px;padding-top:74px}.mode-label{text-transform:uppercase;letter-spacing:.1em;font-size:.7rem;color:#555;margin-bottom:25px}h2{font-size:clamp(2.6rem,8vw,5.8rem);font-weight:400;letter-spacing:-.04em;margin:0 0 54px}.tone-row{display:flex;justify-content:center;gap:clamp(18px,5vw,60px);margin:0 auto 42px;flex-wrap:wrap}.tone-row strong{font-size:clamp(1.55rem,4vw,2.8rem);display:block;font-weight:500}.tone-row small{display:block;margin-top:1px;font-size:1rem}.answer p{margin:-20px 0 24px;color:#444}.trainer nav{margin-top:46px;display:flex;gap:10px;justify-content:center}.progression{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:-40px 0 28px}.progression span{padding:3px 7px}.progression .active{background:#111;color:#fff}form{margin:-22px 0 34px}form input{width:min(360px,65vw);margin-right:8px}aside{border-top:1px solid #ddd;padding-top:16px;color:#555;font-size:.8rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}@media(max-width:600px){main{padding:22px 16px}.settings{grid-template-columns:1fr}.trainer{padding-top:50px;min-height:440px}h2{margin-bottom:43px}.tone-row{gap:18px}}
-</style></head><body><main><header><h1>JAZZ CHORD TONE TRAINER</h1><button class="quiet" id="settingsButton">SETTINGS</button></header><section id="settings" class="settings" hidden></section><section class="trainer"><div id="sequence" class="progression"></div><div id="modeLabel" class="mode-label">Practice Mode: Chord → Tones</div><h2 id="question">F#m7</h2><form id="quiz" hidden><input id="answerInput" placeholder="e.g. G7"><button>CHECK</button></form><div id="answer"></div><button id="reveal" class="primary">SHOW CHORD TONES</button><nav><button id="previous">← Previous</button><button id="next" class="primary">NEXT CHORD</button></nav></section><aside><span id="statistics"></span><button class="quiet" id="resetStats">RESET STATISTICS</button></aside></main><script>
-// Pitch class is kept separate from spelling. Functional degrees determine letters.
-function buildAppendix(){
-  document.head.insertAdjacentHTML('beforeend','<style>.header-tools{display:flex;gap:12px;align-items:center}.appendix{border-top:1px solid #ddd;margin-top:22px;padding:22px 0}.appendix[hidden]{display:none}.appendix h2{font-size:1rem;letter-spacing:0;margin:0 0:6px}.appendix p{max-width:640px;color:#555;font-size:.85rem;margin:0 0 18px}.formula-table{width:100%;border-collapse:collapse;font-size:.86rem;text-align:left}.formula-table th,.formula-table td{padding:8px 6px;border-bottom:1px solid #e5e5e5;vertical-align:top}.formula-table th{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;font-weight:500;color:#555}.formula-table td:nth-child(2){font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}.formula-table .group td{padding-top:20px;border-bottom:1px solid #111;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:#555}@media(max-width:520px){.formula-table{font-size:.78rem}.formula-table th,.formula-table td{padding:7px 3px}.formula-table td:last-child{display:none}.formula-table th:last-child{display:none}}</style>');
-  document.querySelector('header').insertAdjacentHTML('beforeend','<div class="header-tools"><button class="quiet" id="appendixButton">INDEX</button></div>');
-  document.querySelector('.header-tools').prepend(document.querySelector('#settingsButton'));
-  document.querySelector('#settings').insertAdjacentHTML('afterend','<section id="appendix" class="appendix" hidden><h2>CHORD FORM INDEX</h2><p>These are complete theoretical chord-tone formulas. Altered fifths replace the plain fifth; slash basses are outside the upper-structure formula.</p><table class="formula-table"><thead><tr><th>Type</th><th>Formula</th><th>Example</th></tr></thead><tbody id="formulaRows"></tbody></table></section>');
-  const forms=[['Triads','major',''],['','minor','m'],['','diminished','dim'],['','augmented','aug'],['','suspended 2','sus2'],['','suspended 4','sus4'],['Sixth chords','sixth','6'],['','minor sixth','m6'],['','sixth/ninth','6/9'],['','minor sixth/ninth','m6/9'],['Seventh chords','major seventh','maj7'],['','dominant seventh','7'],['','minor seventh','m7'],['','minor-major seventh','mMaj7'],['','half-diminished','m7b5'],['','diminished seventh','dim7'],['','major seventh sharp five','maj7#5'],['','dominant sharp five','7#5'],['','dominant flat five','7b5'],['Extensions','major ninth','maj9'],['','dominant ninth','9'],['','minor ninth','m9'],['','minor-major ninth','mMaj9'],['','major eleventh','maj11'],['','dominant eleventh','11'],['','minor eleventh','m11'],['','major thirteenth','maj13'],['','dominant thirteenth','13'],['','minor thirteenth','m13'],['Sus dominants','dominant sus 4','7sus4'],['','ninth sus 4','9sus4'],['','thirteenth sus 4','13sus4'],['','dominant sus 2','7sus2'],['Add chords','add nine','add9'],['','minor add nine','madd9'],['','add eleven','add11'],['','minor add eleven','madd11'],['','add sharp eleven','add#11'],['Altered dominants','dominant flat nine','7b9'],['','dominant sharp nine','7#9'],['','dominant sharp eleven','7#11'],['','dominant flat thirteen','7b13'],['','dominant flat nine sharp eleven','7b9#11'],['','dominant sharp nine sharp eleven','7#9#11'],['','dominant flat nine flat thirteen','7b9b13'],['','dominant sharp nine flat thirteen','7#9b13'],['','thirteenth flat nine','13b9'],['','thirteenth sharp nine','13#9'],['','altered dominant','7alt'],['Major altered','major seventh sharp eleven','maj7#11'],['','major ninth sharp eleven','maj9#11'],['','major thirteenth sharp eleven','maj13#11'],['','major seventh flat five','maj7b5'],['Minor altered','minor ninth flat five','m9b5'],['','minor eleventh flat five','m11b5'],['Slash chords','upper chord / bass','C/E']];
-  document.querySelector('#formulaRows').innerHTML=forms.map(([group,name,s])=>{if(group)return '<tr class="group"><td colspan="3">'+group+'</td></tr>';if(s==='C/E')return '<tr><td>'+name+'</td><td>upper structure unchanged</td><td>'+s+'</td></tr>';let f=formula(s);return '<tr><td>'+name+'</td><td>'+f.t.join(' ')+'</td><td>C'+s+'</td></tr>'}).join('');
-  document.querySelector('#appendixButton').onclick=()=>{let a=document.querySelector('#appendix');a.hidden=!a.hidden};
-}
-setTimeout(buildAppendix,0);
-const ROOTS=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'],CIRCLE=['C','F','Bb','Eb','Ab','Db','Gb','B','E','A','D','G'],PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11},LETTERS=['C','D','E','F','G','A','B'],MAJOR={1:0,2:2,3:4,4:5,5:7,6:9,7:11};
-const CATEGORIES={Major:['maj7'],Minor:['m7','mMaj7'],Dominant:['7'],Diminished:['dim7','dim'],'Half-diminished':['m7b5'],Augmented:['aug','maj7#5','7#5'],Suspended:['sus4','7sus4','9sus4','13sus4','7sus2'],'Sixth chords':['6','m6','6/9','m6/9'],'Extended chords':['maj9','m9','9','maj11','11','m11','maj13','13','m13','mMaj9','mMaj11'],'Altered dominant':['7b9','7#9','7#11','7b13','7b5','7#5','9b5','9#5','7b9#11','7#9#11','7b9b13','7#9b13','13b9','13#9#11','7alt'],'Add chords':['add9','madd9','add11','madd11','add#11','add13'],'Slash chords':['slash']};
-const BASIC=['maj7','m7','7','m7b5','dim7','6','m6','maj9','m9','9','11','m11','13','7b9','7#9','7#11','7b13','7sus4'];let state={mode:'tones',roots:[...ROOTS],qualities:[...BASIC],current:'F#m7',history:['F#m7'],index:0,revealed:false,display:'alto',circleQ:'7',circleI:0,sequence:['Dm7','G7','Cmaj7'],sequenceI:0,kind:'ii-V-I major',timer:'manual',auto:'off'};
-let stats=JSON.parse(localStorage.getItem('jazz-chord-stats')||'{"practiced":0,"correct":0,"attempts":0,"total":0,"roots":{},"qualities":{}}'),started=Date.now(),timerId;
-function root(s){let m=s.match(/^([A-G])(bb|##|b|#|n)?/),a=m[2]==='bb'?-2:m[2]==='b'?-1:m[2]==='##'?2:m[2]==='#'?1:0;return{name:m[1]+(a<0?'b'.repeat(-a):'#'.repeat(a)),letter:m[1],pc:(PC[m[1]]+a+12)%12}}
-function iv(label){let m=label.match(/^((?:bb|##|b|#)?)(1|2|3|4|5|6|7|9|11|13)$/),d=+m[2],a=m[1]==='bb'?-2:m[1]==='b'?-1:m[1]==='##'?2:m[1]==='#'?1:0;return{label,d,semi:(MAJOR[(d-1)%7+1]+a+12)%12}}
-function spell(r,d,pc){let l=LETTERS[(LETTERS.indexOf(r.letter)+d-1)%7],a=(pc-PC[l]+24)%12;if(a>6)a-=12;return l+(a<0?'b'.repeat(-a):'#'.repeat(a))}function replace(t,d,x){return [...t.filter(y=>iv(y).d!==d),x]}
-function formula(s){s=s.replace(/Δ/g,'maj').replace(/Maj/g,'maj').replace(/MA/g,'maj').replace(/min/g,'m').replace(/ø/g,'m7b5').replace(/[°o]/g,'dim').replace(/^-/,'m');if(/^7alt$/i.test(s))return{t:['1','3','b7'],alt:1};let l=s.toLowerCase(),t,k='major';if(l.startsWith('mmaj')){k='minor';t=['1','b3','5','7'];s=s.slice(4)}else if(l.startsWith('m7b5')){k='minor';t=['1','b3','b5','b7'];s=s.slice(4)}else if(l.startsWith('dim7'))return{t:['1','b3','b5','bb7']};else if(l.startsWith('dim'))return{t:['1','b3','b5']};else if(l.startsWith('aug')||l.startsWith('+')){k='aug';t=['1','3','#5'];s=s.replace(/^(aug|\+)/i,'')}else if(/^m6\/9/i.test(s))return{t:['1','b3','5','6','9']};else if(/^6\/9/i.test(s))return{t:['1','3','5','6','9']};else if(/^m6/i.test(s))return{t:['1','b3','5','6']};else if(/^6/i.test(s))return{t:['1','3','5','6']};else if(l.startsWith('maj')){t=['1','3','5','7'];s=s.slice(3)}else if(l.startsWith('m')){k='minor';t=['1','b3','5'];s=s.slice(1)}else t=['1','3','5'];if(k==='major'&&/^(7|9|11|13)/.test(l))k='dominant';let sus=s.match(/sus(2|4)?/i);if(sus){t=replace(t,3,sus[1]==='2'?'2':'4');s=s.replace(/sus(2|4)?/i,'')}let ext=s.match(/(?<![b#])(13|11|9)/)?.[1];if((/7/.test(s)||ext)&&!t.some(x=>iv(x).d===7))t.push(k==='major'?'7':'b7');if(ext){if(+ext>=9)t.push('9');if(+ext>=11)t.push('11');if(+ext>=13)t.push('13')}let add=s.match(/add(#?11|13|9)/i);if(add){t=t.filter(x=>iv(x).d!==7);t.push(add[1])}for(let x of s.matchAll(/(?<!add)(bb7|b9|#9|#11|b13|#5|b5)/g)){let a=x[1];t=(a==='b5'||a==='#5')?replace(t,5,a):replace(t,iv(a).d,a)}return{t:[...new Set(t)].sort((a,b)=>iv(a).d-iv(b).d)}}
-function chord(symbol){let sm=symbol.match(/^(.+?)\/([A-G](?:bb|##|b|#|n)?)$/),upper=sm?sm[1]:symbol,m=upper.match(/^([A-G](?:bb|##|b|#|n)?)(.*)$/),r=root(m[1]),f=formula(m[2]),tones=f.t.map(d=>{let z=iv(d),pc=(r.pc+z.semi)%12;return{d,pc,n:spell(r,z.d,pc)}}),bass;if(sm){let b=root(sm[2]),x=tones.find(x=>x.pc===b.pc),diff=(b.pc-r.pc+12)%12,names=['1','b9','9','#9','3','11','#11','5','b13','13','b7','7'];bass={n:b.name,text:x?x.d+' of '+upper:'non-chord bass tone / '+names[diff]+' relative to '+upper}}return{symbol,root:r,suffix:m[2],tones,bass,alt:f.alt}}
-function trans(r,semitones){return root(ROOTS[(r.pc+semitones+120)%12])}function displayed(c){return state.display==='alto'?c:chord(trans(c.root,-9).name+c.suffix)}
-function tonesRow(ts){return '<div class="tone-row">'+ts.map(t=>'<div><strong>'+t.n+'</strong><small>'+t.d+'</small></div>').join('')+'</div>'}function guide(ts){return ts.filter(t=>['3','b3','7','b7'].includes(t.d))}
-function setStats(correct){let c=chord(state.current),q=c.suffix||'major';stats.practiced++;if(correct!==undefined){stats.attempts++;stats.total+=Date.now()-started;if(correct)stats.correct++;for(let [o,n] of [[stats.roots,c.root.name],[stats.qualities,q]]){o[n]??={a:0,m:0};o[n].a++;if(!correct)o[n].m++}}localStorage.setItem('jazz-chord-stats',JSON.stringify(stats))}
-function render(){let c=chord(state.current),show=displayed(c),mode=state.mode,q=document.querySelector('#question'),label=document.querySelector('#modeLabel'),ans=document.querySelector('#answer'),reveal=document.querySelector('#reveal'),quiz=document.querySelector('#quiz'),seq=document.querySelector('#sequence');let ts=mode==='guide'?guide(show.tones):show.tones;label.textContent=mode==='interval'?'INTERVAL DRILL':mode==='guide'?'GUIDE TONES':mode==='identify'?'IDENTIFY THIS CHORD':'Practice Mode: Chord → Tones';seq.innerHTML=mode==='sequence'?state.sequence.map((x,i)=>'<span class="'+(i===state.sequenceI?'active':'')+'">'+x+'</span>').join(''):'';if(mode==='identify'){q.innerHTML=tonesRow(c.tones);quiz.hidden=false;document.querySelector('#answerInput').placeholder='e.g. G7'}else if(mode==='interval'){let d=guide(c.tones).slice(0,1);q.textContent='What is the '+d[0].d+' of '+c.symbol+'?';quiz.hidden=false;document.querySelector('#answerInput').placeholder='note name'}else{q.textContent=state.display==='both'?'Alto: '+c.symbol+' · Concert: '+show.symbol:(show.symbol);quiz.hidden=true}if(state.revealed){let text=c.alt?'<p>Core tones; possible altered tensions: b9, #9, b5/#11, #5/b13.</p>':'';if(state.display==='both')text+='<p>ALTO WRITTEN</p>'+tonesRow(mode==='guide'?guide(c.tones):c.tones)+'<p>CONCERT</p>'+tonesRow(mode==='guide'?guide(show.tones):show.tones);else text+=tonesRow(mode==='interval'?guide(show.tones).slice(0,1):ts)+(show.bass?'<p>BASS: '+show.bass.n+' — '+show.bass.text+'</p>':'');ans.innerHTML=text;reveal.hidden=true}else{ans.innerHTML='';reveal.hidden=(mode==='identify'||mode==='interval')}document.querySelector('#previous').disabled=state.index===0;document.querySelector('#statistics').textContent=stats.practiced+' chords practiced'+(stats.attempts?' · '+Math.round(stats.correct/stats.attempts*100)+'% quiz accuracy · '+Math.round(stats.total/stats.attempts/100)/10+'s average':'');schedule()}
-function next(){let q=state.qualities.length?state.qualities:BASIC,rs=state.roots.length?state.roots:ROOTS,n=state.current;if(state.mode==='circle'){n=CIRCLE[state.circleI++%12]+state.circleQ}else if(state.mode==='sequence'){state.sequenceI=(state.sequenceI+1)%state.sequence.length;n=state.sequence[state.sequenceI]}else for(let i=0;i<20&&n===state.current;i++){let r=rs[Math.random()*rs.length|0],x=q[Math.random()*q.length|0];n=x==='slash'?r+'/'+['C','D','E','F','G','A','B'][Math.random()*7|0]:r+x}state.history=state.history.slice(0,state.index+1);state.history.push(n);state.index++;state.current=n;state.revealed=false;started=Date.now();render()}function previous(){if(state.index){state.current=state.history[--state.index];state.revealed=false;render()}}
-function progression(kind,tonic){let t=root(tonic),r=n=>trans(t,n).name;return kind==='ii-V-i minor'?[r(2)+'m7b5',r(7)+'7b9',t.name+'mMaj7']:kind==='I-vi-ii-V'?[t.name+'maj7',r(9)+'m7',r(2)+'m7',r(7)+'7']:kind==='iii-vi-ii-V-I'?[r(4)+'m7',r(9)+'m7',r(2)+'m7',r(7)+'7',t.name+'maj7']:kind==='Rhythm changes turnaround'?[t.name+'maj7',r(9)+'7',r(2)+'m7',r(7)+'7']:[r(2)+'m7',r(7)+'7',t.name+'maj7']}
-function settings(){let h='<div><label>Practice direction <select id="mode"><option value="tones">Chord → tones</option><option value="identify">Tones → identify chord</option><option value="interval">Interval drill</option><option value="guide">Guide tones</option><option value="circle">Circle of fourths</option><option value="sequence">Sequence / progression</option></select></label></div><div><label>Display <select id="display"><option value="alto">Alto written pitch</option><option value="concert">Concert pitch</option><option value="both">Both</option></select></label></div><div><label>New chord every <select id="timer"><option value="manual">manual</option><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></label></div><div><label>Auto reveal after <select id="auto"><option value="off">off</option><option>1</option><option>2</option><option>3</option><option>5</option></select></label></div><fieldset><legend>Roots</legend><button class="small" id="allRoots">ALL ROOTS</button>'+ROOTS.map(r=>'<label class="check"><input class="root" value="'+r+'" type="checkbox" checked>'+r+'</label>').join('')+'</fieldset><fieldset><legend>Chord categories</legend><button class="small" id="allQualities">SELECT ALL</button><button class="small" id="basic">BASIC JAZZ</button>'+Object.entries(CATEGORIES).map(([c,qs])=>'<details><summary>'+c+'</summary>'+qs.map(q=>'<label class="check"><input class="quality" value="'+q+'" type="checkbox" '+(BASIC.includes(q)?'checked':'')+'>'+q+'</label>').join('')+'</details>').join('')+'</fieldset><div><label>Circle quality <input id="circleQ" value="7"></label></div><div><label>Progression <select id="kind"><option>ii-V-I major</option><option>ii-V-i minor</option><option>I-vi-ii-V</option><option>iii-vi-ii-V-I</option><option>Rhythm changes turnaround</option></select></label><button class="small" id="generate">GENERATE</button></div>';let e=document.querySelector('#settings');e.innerHTML=h;for(let id of ['mode','display','timer','auto','circleQ','kind'])e.querySelector('#'+id).value=state[id==='circleQ'?'circleQ':id]||state.kind;e.onchange=()=>{state.mode=e.querySelector('#mode').value;state.display=e.querySelector('#display').value;state.timer=e.querySelector('#timer').value;state.auto=e.querySelector('#auto').value;state.circleQ=e.querySelector('#circleQ').value;state.kind=e.querySelector('#kind').value;state.roots=[...e.querySelectorAll('.root:checked')].map(x=>x.value);state.qualities=[...e.querySelectorAll('.quality:checked')].map(x=>x.value);state.revealed=false;render()};e.querySelector('#allRoots').onclick=()=>{e.querySelectorAll('.root').forEach(x=>x.checked=true);e.onchange()};e.querySelector('#allQualities').onclick=()=>{e.querySelectorAll('.quality').forEach(x=>x.checked=true);e.onchange()};e.querySelector('#basic').onclick=()=>{e.querySelectorAll('.quality').forEach(x=>x.checked=BASIC.includes(x.value));e.onchange()};e.querySelector('#generate').onclick=()=>{state.sequence=progression(e.querySelector('#kind').value,state.roots[0]||'C');state.sequenceI=0;state.current=state.sequence[0];state.revealed=false;render()}}
-function schedule(){clearTimeout(timerId);if(state.timer==='manual')return;if(state.auto!=='off')setTimeout(()=>{state.revealed=true;render()},+state.auto*1000);timerId=setTimeout(next,+state.timer*1000)}document.querySelector('#settingsButton').onclick=()=>{let e=document.querySelector('#settings');e.hidden=!e.hidden};document.querySelector('#reveal').onclick=()=>{state.revealed=true;setStats();render()};document.querySelector('#next').onclick=next;document.querySelector('#previous').onclick=previous;document.querySelector('#resetStats').onclick=()=>{stats={practiced:0,correct:0,attempts:0,total:0,roots:{},qualities:{}};localStorage.setItem('jazz-chord-stats',JSON.stringify(stats));render()};document.querySelector('#quiz').onsubmit=e=>{e.preventDefault();let answer=document.querySelector('#answerInput').value.trim(),c=chord(state.current),ok=false;if(state.mode==='interval')ok=answer.toLowerCase()===guide(c.tones)[0].n.toLowerCase();else try{ok=chord(answer).tones.map(t=>t.pc).join()==c.tones.map(t=>t.pc).join()}catch{}setStats(ok);state.revealed=true;document.querySelector('#answer').insertAdjacentHTML('afterbegin','<p>'+ (ok?'Correct.':'Not quite — the answer is '+c.symbol)+'</p>');render()};window.onkeydown=e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();state.revealed=!state.revealed;render()}if(e.key==='ArrowRight'||e.key==='Enter')next();if(e.key==='ArrowLeft')previous();if(e.key.toLowerCase()==='r'){state.revealed=false;render()}if(e.key.toLowerCase()==='s'){state.mode=state.mode==='sequence'?'tones':'sequence';render()}};settings();render();
-</script>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jazz Chord Tone Trainer</title>
+<meta name="description" content="Drill jazz chord tones, guide tones, progressions, scales, modes and arpeggios in every key.">
 <script>
-// Keyboard controls are registered in the capture phase so they still work
-// while an answer box has focus. Printable answer characters are left alone.
-(() => {
-  const quiz = () => document.querySelector('#quiz');
-  const input = () => document.querySelector('#answerInput');
-  const isEditing = target => target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target.isContentEditable;
-  const reveal = () => { state.revealed = !state.revealed; render(); };
-  const move = direction => {
-    // Do not carry an answer over when keyboard navigation changes the question.
-    if (input()) input().value = '';
-    direction();
-    if (!quiz().hidden) input().focus();
-  };
-  const submitOrAdvance = () => {
-    if (!quiz().hidden) {
-      // An empty answer means “show me”; a nonempty one is checked normally.
-      if (input().value.trim()) quiz().requestSubmit();
-      else { state.revealed = true; render(); }
-    } else next();
-  };
-  const cycleMode = () => {
-    const modes = ['tones', 'identify', 'interval', 'guide', 'circle', 'sequence'];
-    state.mode = modes[(modes.indexOf(state.mode) + 1) % modes.length];
-    state.revealed = false;
-    if (input()) input().value = '';
-    const modeSelect = document.querySelector('#mode');
-    if (modeSelect) modeSelect.value = state.mode;
-    render();
-  };
-  const toggleSettings = () => document.querySelector('#settingsButton').click();
-
-  document.addEventListener('keydown', event => {
-    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
-    const editing = isEditing(event.target);
-    const key = event.key.toLowerCase();
-    let action;
-
-    // Retire the former top-row R shortcut; all trainer shortcuts now live
-    // on the bottom two letter rows (plus navigation/space/return).
-    if (!editing && key === 'r') {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
-
-    // These non-text controls intentionally work even when an answer input is active.
-    if (event.key === 'ArrowLeft') action = () => move(previous);
-    else if (event.key === 'ArrowRight') action = () => move(next);
-    else if (event.key === 'ArrowUp' || event.code === 'Space') action = reveal;
-    else if (event.key === 'ArrowDown') action = toggleSettings;
-    else if (event.key === 'Enter') action = submitOrAdvance;
-    // Letters are shortcuts only outside an editor, preserving answers such as C# and C/E.
-    else if (!editing && ['z', 'a', ','].includes(key)) action = () => move(previous);
-    else if (!editing && ['x', 's'].includes(key)) action = reveal;
-    else if (!editing && ['c', 'd', '.'].includes(key)) action = () => move(next);
-    else if (!editing && key === 'v') action = cycleMode;
-    else if (!editing && (key === '/' || key === 'b')) action = toggleSettings;
-
-    if (action) {
-      event.preventDefault();
-      event.stopPropagation();
-      action();
-    }
-  }, true);
-
-  document.querySelector('aside').insertAdjacentHTML('beforeend',
-    '<span class="keyboard-hint">Keys: ←/Z previous · Space/X answer · →/C next · V drill · / settings</span>');
-  document.head.insertAdjacentHTML('beforeend',
-    '<style>.keyboard-hint{margin-left:auto;font-size:.72rem;color:#777}kbd{font:inherit;border:1px solid #ccc;border-radius:3px;padding:0 .22em}@media(max-width:600px){.keyboard-hint{width:100%;margin-left:0}}</style>');
-  document.querySelector('#previous').title = 'Previous (← or Z)';
-  document.querySelector('#reveal').title = 'Show or hide answer (Space or X)';
-  document.querySelector('#next').title = 'Next chord (→ or C)';
-})();
+// Pick the theme before anything is drawn: the saved choice, else the system setting.
+(() => { let t = null; try { t = localStorage.getItem('jazz-chord-theme'); } catch {}
+  if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t; })();
 </script>
-</body></html>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#fff;--ink:#111;--soft:#444;--muted:#555;--dim:#666;--dimmer:#777;--faint:#888;--faintest:#999;--chip-line:#bbb;--disabled-line:#ccc;--disabled:#aaa;--line:#ddd;--rule:#e5e5e5;--hair:#eee;--tint:#f4f4f4;--good:#1d7a3a;--bad:#b3261e;color-scheme:light}
+/* Dark mode: the L key or the moon button in the header (remembered; follows the system until chosen). */
+html[data-theme=dark]{--paper:#161514;--ink:#ece8e1;--soft:#d2ccc3;--muted:#b3ada4;--dim:#a39d94;--dimmer:#9a948b;--faint:#8b867f;--faintest:#827d76;--chip-line:#57524c;--disabled-line:#46423d;--disabled:#6d6862;--line:#3a3734;--rule:#33302d;--hair:#2b2927;--tint:#24221f;--good:#6cc68a;--bad:#f08a7e;color-scheme:dark}
+html{-webkit-text-size-adjust:100%}
+/* Ortica Linear by Collletttivo, SIL Open Font License (../assets/fonts/ortica/OFL.txt).
+   Light is the normal weight; Regular is the medium weight used for note names. */
+@font-face{font-family:"Ortica";src:url("../assets/fonts/ortica/OrticaLinear-Light.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Ortica";src:url("../assets/fonts/ortica/OrticaLinear-Regular.woff2") format("woff2");font-weight:500;font-display:swap}
+/* Ortica has no ♭, ♯ or arrows. Borrow only those characters from a light system symbol font,
+   so Latin text never falls back to it while Ortica is loading. */
+@font-face{font-family:"Music Signs";src:local("Apple Symbols"),local("AppleSymbols"),local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2190-2193,U+266D-266F,U+25B6;size-adjust:115%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 "Ortica","Music Signs",Georgia,serif}
+button,input,select{font:inherit;border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:.65rem .9rem;border-radius:0}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{color:var(--disabled);border-color:var(--disabled-line);cursor:not-allowed}
+.primary{background:var(--ink);color:var(--paper)}
+.quiet{border:0;padding:.35rem .45rem;background:transparent;font-size:.76rem;letter-spacing:.07em}
+.quiet:hover,.quiet[aria-expanded="true"]{text-decoration:underline;text-underline-offset:4px}
+.small{font-size:.68rem;letter-spacing:.07em;padding:.28rem .5rem}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+main{max-width:980px;margin:auto;padding:28px 28px 40px}
+
+/* Header */
+header{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap}
+h1{font-size:.8rem;letter-spacing:.13em;font-weight:500;margin:0}
+/* Both titles share one grid cell, so the heading is always as wide as the longer one and the
+   header wraps the same way in both views (the tab switcher never moves). */
+#pageTitle{display:grid}
+#pageTitle span{grid-area:1/1}
+#pageTitle span[hidden]{display:block!important;visibility:hidden}
+/* The tab switcher is last and the row is pushed right (even when it wraps under
+   the title), so the switcher stays put when INDEX/SETTINGS hide on the Scales tab. */
+.header-tools{display:flex;align-items:center;gap:4px;margin-left:auto}
+.tabs{display:inline-flex;border:1px solid var(--ink);margin-left:10px}
+.tabs .quiet{padding:.32rem .7rem}
+#themeButton{display:inline-flex;align-items:center;padding:.35rem .5rem}
+#themeButton svg{width:15px;height:15px;display:block}
+html[data-theme=dark] #themeButton .moon,html:not([data-theme=dark]) #themeButton .sun{display:none}
+.tabs [aria-selected="true"]{background:var(--ink);color:var(--paper);text-decoration:none}
+
+/* Panels: settings and index */
+.panel{border-top:1px solid var(--line);margin-top:22px;padding:22px 0 26px}
+.settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:20px 26px}
+.field>label:not(.check),.legend{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
+.field select{width:100%;font-size:.9rem;padding-left:.7rem;padding-right:.5rem}
+.hint{display:block;font-size:.74rem;color:var(--faint);margin-top:6px;line-height:1.35}
+.hint.warn{color:var(--bad)}
+.check{display:flex;gap:.5rem;align-items:flex-start;font-size:.86rem;cursor:pointer;margin-top:4px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.check input{margin:.22rem 0 0;padding:0;accent-color:var(--ink)}
+.wide{grid-column:1/-1}
+.legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.legend .count{text-transform:none;letter-spacing:0;color:var(--faint);margin-right:auto;font-size:.78rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.8rem;padding:.3rem .55rem;border-color:var(--chip-line);min-width:2.5rem}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.type-group{display:grid;grid-template-columns:170px 1fr;gap:6px 16px;padding:10px 0;border-top:1px solid var(--hair);align-items:start}
+.group-name{border:0;padding:.3rem 0;background:none;text-align:left;font-size:.8rem}
+.group-name small{display:block;color:var(--faint);font-size:.7rem}
+.group-name:hover{text-decoration:underline;text-underline-offset:3px}
+
+.appendix h2{font-size:1rem;font-weight:500;margin:0 0 6px}
+.appendix p{max-width:640px;color:var(--muted);font-size:.85rem;margin:0 0 14px}
+.index-key{display:block;margin:0 0 14px;font-size:.68rem;letter-spacing:.1em;color:var(--muted)}
+.index-key select{margin-left:6px;padding:.35rem .5rem;font-size:.8rem}
+.formula-table{width:100%;border-collapse:collapse;font-size:.86rem;text-align:left}
+.formula-table th,.formula-table td{padding:8px 6px;border-bottom:1px solid var(--rule);vertical-align:top}
+.formula-table th{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;font-weight:500;color:var(--muted)}
+.formula-table td:nth-child(2){font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+.formula-table tbody tr[data-symbol]{cursor:pointer}
+.formula-table tbody tr[data-symbol]:hover{background:var(--tint)}
+.formula-table .group td{padding-top:20px;border-bottom:1px solid var(--ink);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+/* Chord trainer */
+.trainer{text-align:center;min-height:500px;padding-top:58px}
+.mode-label{text-transform:uppercase;letter-spacing:.1em;font-size:.7rem;color:var(--muted);margin-bottom:20px}
+.context{margin:0 auto 22px;max-width:760px}
+.progression{display:flex;justify-content:center;gap:6px 8px;flex-wrap:wrap;font-size:.92rem}
+.progression span{padding:3px 7px;color:var(--faintest)}
+.progression .done{color:var(--ink)}
+.progression .active{background:var(--ink);color:var(--paper)}
+.caption{font-size:.8rem;color:var(--muted);margin-top:8px}
+.question{font-size:clamp(2.6rem,8vw,5.8rem);font-weight:400;letter-spacing:-.01em;line-height:1.05;margin:0 0 12px;overflow-wrap:anywhere}
+.subline{min-height:1.45em;margin:0 0 30px;color:var(--muted)}
+.subline strong{color:var(--ink);font-weight:500}
+.tone-row{display:flex;justify-content:center;gap:clamp(18px,5vw,60px);margin:0 auto 22px;flex-wrap:wrap;letter-spacing:normal}
+.tone-row strong{font-size:clamp(1.55rem,4vw,2.8rem);display:block;font-weight:500;line-height:1.2}
+.tone-row small{display:block;margin-top:1px;font-size:1rem;color:var(--muted)}
+.tone-row .target strong{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.question .tone-row{margin:6px auto 0}
+.quiz{display:flex;justify-content:center;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.quiz input{width:min(340px,62vw)}
+.quiz input[readonly]{color:var(--muted);border-color:var(--chip-line)}
+.feedback{min-height:1.45em;margin:0 0 12px}
+.feedback.good{color:var(--good)}
+.feedback.bad{color:var(--bad)}
+.feedback.note{color:var(--muted)}
+.answer{min-height:124px;display:flex;flex-direction:column;justify-content:center}
+.answer .placeholder{color:var(--faintest);font-size:.9rem}
+.answer .row-label{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.answer .answer-name{font-size:clamp(1.6rem,4vw,2.4rem);margin:0 0 14px}
+.answer .note{color:var(--soft);margin:0 0 12px;font-size:.92rem}
+.actions,.steps{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.actions{margin-top:14px}
+.steps{margin-top:30px}
+.auto-bar{display:flex;align-items:center;gap:10px;max-width:420px;margin:26px auto 0}
+.track{flex:1;height:2px;background:var(--hair);overflow:hidden}
+.track span{display:block;height:100%;background:var(--ink);transform-origin:left;transform:scaleX(0)}
+
+aside{border-top:1px solid var(--line);margin-top:10px;padding-top:16px;color:var(--muted);font-size:.8rem;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}
+.keyboard-hint{margin-left:auto;font-size:.72rem;color:var(--dimmer)}
+
+/* Scale lab */
+.scale-lab{border-top:1px solid var(--line);margin-top:22px;padding:0 0 8px}
+.eyebrow{font-size:.68rem;letter-spacing:.12em;color:var(--dim)}
+.lab-controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:end;margin:0 0 28px;border-bottom:1px solid var(--hair);padding:18px 0}
+.lab-controls label{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.lab-controls select{display:block;width:100%;margin-top:5px;color:var(--ink);font-size:.86rem;text-transform:none;letter-spacing:0}
+.scale-card{border:1px solid var(--ink);padding:38px 24px 28px;text-align:center}
+.scale-category{text-transform:uppercase;letter-spacing:.1em;font-size:.68rem;color:var(--dim)}
+.scale-card h2{font-size:clamp(2.3rem,7vw,5rem);font-weight:400;letter-spacing:-.01em;line-height:1.05;margin:18px 0 10px}
+.scale-description{color:var(--muted);margin:0 auto 18px;max-width:620px}
+.scale-formula{font:.78rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;color:var(--muted);min-height:22px}
+.scale-answer{min-height:118px;padding:24px 0 6px;display:flex;flex-direction:column;justify-content:center}
+.scale-answer .tone-row{gap:clamp(14px,4vw,42px);margin-bottom:0}
+.scale-answer .tone-row strong{font-size:clamp(1.5rem,4vw,2.7rem)}
+.practice-prompt{color:var(--faint);font-size:.9rem}
+.scale-card .steps{margin-top:24px}
+.reference-heading{display:flex;justify-content:space-between;align-items:end;gap:16px;border-bottom:1px solid var(--ink);padding:34px 0 10px}
+.reference-heading h3{font-size:1.35rem;font-weight:400;margin:5px 0 0}
+.reference-count{font-size:.76rem;color:var(--dim)}
+.reference-group h4{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;font-weight:500;margin:25px 0 8px;color:var(--muted)}
+.reference-table{font-size:.82rem}
+.reference-row{display:grid;grid-template-columns:1.2fr 1.3fr 2fr;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);padding:11px 6px;background:var(--paper);align-items:center}
+button.reference-row:hover,.reference-row.current{background:var(--tint)}
+.reference-row strong{display:block;font-weight:500}
+.reference-row small{display:block;color:var(--dimmer);font-size:.65rem;letter-spacing:.08em;margin-top:2px}
+.reference-head{font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding-top:4px}
+.formula,.reference-notes{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.formula{color:var(--muted)}
+.scale-reference{padding-bottom:30px}
+
+@media (hover:none){.keyboard-hint{display:none}}
+@media (max-width:760px){
+  .lab-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .scale-card{padding:30px 14px 22px}
+  .reference-row{grid-template-columns:1.25fr 1fr}.reference-row>:last-child{grid-column:1/-1}.reference-head>:last-child{display:none}
+}
+@media (max-width:600px){
+  main{padding:22px 16px}
+  .trainer{padding-top:40px;min-height:460px}
+  .type-group{grid-template-columns:1fr}
+  .tone-row{gap:18px}
+  .keyboard-hint{margin-left:0;width:100%}
+  .formula-table{font-size:.78rem}.formula-table th,.formula-table td{padding:7px 3px}
+  .formula-table td:first-child,.formula-table th:first-child{display:none}
+}
+@media (max-width:460px){.lab-controls{grid-template-columns:1fr}.reference-row{font-size:.75rem}.reference-head{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="pageTitle"><span data-view="chords">JAZZ CHORD TONE TRAINER</span><span data-view="scales" hidden>SCALE &amp; ARPEGGIO PRACTICE</span></h1>
+    <nav class="header-tools" aria-label="Trainer sections">
+      <button class="quiet" id="themeButton" aria-pressed="false" aria-label="Dark mode" title="Dark mode (L)"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>
+      <button class="quiet" id="indexButton" aria-expanded="false" aria-controls="appendix">INDEX</button>
+      <button class="quiet" id="settingsButton" aria-expanded="false" aria-controls="settings">SETTINGS</button>
+      <div class="tabs" role="tablist">
+        <button class="quiet" id="chordsTab" role="tab" aria-selected="true" aria-controls="chordView">CHORDS</button>
+        <button class="quiet" id="scalesTab" role="tab" aria-selected="false" aria-controls="scaleView">SCALES</button>
+      </div>
+    </nav>
+  </header>
+
+  <div id="chordView" role="tabpanel" aria-labelledby="chordsTab">
+    <section id="settings" class="panel settings" aria-label="Settings" hidden></section>
+    <section id="appendix" class="panel appendix" aria-label="Chord form index" hidden></section>
+    <section class="trainer" aria-label="Chord trainer">
+      <div id="modeLabel" class="mode-label"></div>
+      <div id="context" class="context"></div>
+      <h2 id="question" class="question" aria-live="polite"></h2>
+      <p id="subline" class="subline"></p>
+      <form id="quiz" class="quiz" hidden autocomplete="off">
+        <input id="answerInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Your answer">
+        <button id="checkButton" class="primary">CHECK</button>
+      </form>
+      <p id="feedback" class="feedback" role="status"></p>
+      <div id="answer" class="answer"></div>
+      <div class="actions">
+        <button id="reveal" class="primary">SHOW CHORD TONES</button>
+        <button id="play" title="Play the chord (M)">▶ PLAY</button>
+      </div>
+      <nav class="steps" aria-label="Chord navigation">
+        <button id="previous" title="Previous (← or Z)">← PREVIOUS</button>
+        <button id="next" class="primary" title="Next chord (→ or C)">NEXT CHORD →</button>
+      </nav>
+      <div id="autoBar" class="auto-bar" hidden>
+        <div class="track" aria-hidden="true"><span id="autoFill"></span></div>
+        <button id="pauseButton" class="quiet">PAUSE</button>
+      </div>
+    </section>
+  </div>
+
+  <section id="scaleView" class="scale-lab" role="tabpanel" aria-labelledby="scalesTab" hidden>
+    <div class="lab-controls">
+      <label>Key<select id="scaleKey"></select></label>
+      <label>Set<select id="scaleSet"></select></label>
+      <label>Order<select id="scaleOrder"><option value="shuffle">Shuffle</option><option value="ordered">In order</option></select></label>
+      <label>Session<select id="scaleSession"><option value="study">Study · notes shown</option><option value="practice">Practice · notes hidden</option></select></label>
+      <label>Jump to<select id="scaleMaterial"></select></label>
+    </div>
+    <div class="scale-card">
+      <div id="scaleCategory" class="scale-category"></div>
+      <h2 id="scaleQuestion" aria-live="polite"></h2>
+      <p id="scaleDescription" class="scale-description"></p>
+      <div id="scaleFormula" class="scale-formula"></div>
+      <div id="scaleAnswer" class="scale-answer"></div>
+      <div class="actions">
+        <button id="scaleReveal" class="primary">SHOW NOTES</button>
+        <button id="scalePlay" title="Play it (M)">▶ PLAY</button>
+      </div>
+      <nav class="steps" aria-label="Pattern navigation">
+        <button id="scalePrev" title="Previous (← or Z)">← PREVIOUS</button>
+        <button id="scaleNext" class="primary" title="Next pattern (→ or C)">NEXT PATTERN →</button>
+      </nav>
+    </div>
+    <div id="scaleReference" class="scale-reference"></div>
+  </section>
+
+  <aside>
+    <span id="statistics"></span>
+    <button class="quiet" id="resetStats">RESET STATISTICS</button>
+    <span id="keyboardHint" class="keyboard-hint"></span>
+  </aside>
+</main>
+
+<script>
+'use strict';
+
+/* ───────────────────────────── Helpers ───────────────────────────── */
+
+const $ = selector => document.querySelector(selector);
+const rand = n => Math.floor(Math.random() * n);
+const sample = list => list[rand(list.length)];
+const mod12 = n => ((n % 12) + 12) % 12;
+const escapeHtml = text => String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+// Chord symbols, note names and degree labels are stored with ASCII b/# and drawn with real ♭/♯.
+// Only accidentals change: a b after a note letter (Bb, Ebb) or before a degree (b9, bb7).
+const pretty = text => String(text).replace(/(?<=[A-G]b?)b|b(?=b?\d)/g, '♭').replace(/#/g, '♯');
+const option = (value, label, selected) => `<option value="${escapeHtml(value)}"${String(value) === String(selected) ? ' selected' : ''}>${escapeHtml(label)}</option>`;
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+
+function shuffle(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = rand(i + 1);
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
+const store = {
+  get(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode: keep going without saving */ }
+  },
+};
+
+/* ───────────────────────────── Music theory ─────────────────────────────
+   Pitch class is kept separate from spelling: a chord degree decides the
+   letter name, and the pitch class decides the accidental on that letter. */
+
+const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+const LETTER_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const ROOTS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const ALL_PCS = ROOTS.map((_, pc) => pc);
+const ENHARMONIC = { 1: ['Db', 'C#'], 3: ['Eb', 'D#'], 6: ['F#', 'Gb'], 8: ['Ab', 'G#'], 10: ['Bb', 'A#'] };
+const CIRCLE_NAMES = ['C', 'F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'B', 'E', 'A', 'D', 'G'];
+const DEGREE_SEMIS = { 1: 0, 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11, 9: 14, 11: 17, 13: 21 };
+const accidentalText = n => n > 0 ? '#'.repeat(n) : 'b'.repeat(-n);
+
+function parseNote(text) {
+  const clean = String(text).trim().replace(/♭/g, 'b').replace(/♯/g, '#').replace(/^([A-Ga-g])x$/, '$1##');
+  const match = /^([A-Ga-g])(bb|##|b|#)?$/.exec(clean);
+  if (!match) return null;
+  const letter = match[1].toUpperCase();
+  const accidental = { bb: -2, b: -1, '#': 1, '##': 2 }[match[2]] || 0;
+  return { letter, accidental, pc: mod12(LETTER_PC[letter] + accidental), name: letter + accidentalText(accidental) };
+}
+
+function degree(label) {
+  const match = /^(bb|b|##|#)?(\d+)$/.exec(label);
+  const accidental = { bb: -2, b: -1, '#': 1, '##': 2 }[match[1]] || 0;
+  const num = +match[2];
+  return { label, num, semis: DEGREE_SEMIS[num] + accidental };
+}
+
+// Spell a degree (e.g. 'b7', '#11') above a root note.
+function spell(root, label) {
+  const d = degree(label);
+  const letter = LETTERS[(LETTERS.indexOf(root.letter) + d.num - 1) % 7];
+  const pc = mod12(root.pc + d.semis);
+  let accidental = mod12(pc - LETTER_PC[letter]);
+  if (accidental > 6) accidental -= 12;
+  return { label, num: d.num, semis: d.semis, pc, accidental, name: letter + accidentalText(accidental) };
+}
+
+const qualityCache = new Map();
+
+// Turn a chord suffix ('m7b5', '13#11', 'mMaj9', '7alt', …) into degree labels.
+function qualityTones(rawSuffix) {
+  if (qualityCache.has(rawSuffix)) return qualityCache.get(rawSuffix);
+  let s = rawSuffix
+    .replace(/\s+/g, '').replace(/[()]/g, '')
+    .replace(/♭/g, 'b').replace(/♯/g, '#')
+    .replace(/[Δ△∆^](?!\d)/g, 'maj7').replace(/[Δ△∆^]/g, 'maj')
+    .replace(/°/g, 'dim').replace(/ø7?/g, 'm7b5');
+  const take = pattern => {
+    const match = pattern.exec(s);
+    if (match) s = s.slice(match[0].length);
+    return match;
+  };
+
+  let quality = 'dominant';
+  if (take(/^(?:m|min|mi|-)(?:maj|Maj|MAJ|Ma|MA|M)(?=\d)/)) quality = 'minmaj';
+  else if (take(/^(?:maj|Maj|MAJ|Ma|MA|M)(?![a-z])/)) quality = 'major';
+  else if (take(/^(?:min|mi|m|-)(?!aj)/)) quality = 'minor';
+  else if (take(/^(?:dim|o)/i)) quality = 'dim';
+  else if (take(/^(?:aug|\+)/i)) quality = 'aug';
+  s = s.toLowerCase();
+
+  const majorSeventh = Boolean(take(/^maj(?=\d)/));
+  let number = take(/^(6\/9|69|6|7|9|11|13)/)?.[1];
+  let third = ['minor', 'minmaj', 'dim'].includes(quality) ? 'b3' : '3';
+  let fifth = quality === 'dim' ? 'b5' : quality === 'aug' ? '#5' : '5';
+  const extensions = new Set();
+  const altered = [];
+  const added = [];
+  let sus = null;
+  let alt = false;
+
+  while (s) {
+    let match;
+    if (!number && (match = take(/^(6\/9|69|6|7|9|11|13)/))) { number = match[1]; continue; }
+    if ((match = take(/^sus([24])?/))) { sus = match[1] || '4'; continue; }
+    if ((match = take(/^add(b9|#9|9|2|#11|11|4|b13|13|6)/))) { added.push(match[1]); continue; }
+    if ((match = take(/^(b5|#5|b9|#9|#11|b13|alt)/) || take(/^([+-])(5|9|11|13)/))) {
+      const tension = match[2] ? (match[1] === '+' ? '#' : 'b') + match[2] : match[1];
+      if (tension === 'alt') alt = true;
+      else if (tension === 'b5' || tension === '#5') fifth = tension;
+      else if (['b9', '#9', '#11', 'b13'].includes(tension)) altered.push(tension);
+      else throw new Error('Unknown alteration ' + tension);
+      continue;
+    }
+    throw new Error('Unrecognised chord symbol');
+  }
+
+  if (number === '69') number = '6/9';
+  let seventh = null;
+  let sixth = null;
+  if (number === '6' || number === '6/9') sixth = '6';
+  if (number === '6/9') extensions.add('9');
+  if (['7', '9', '11', '13'].includes(number) || alt) {
+    seventh = majorSeventh || quality === 'major' || quality === 'minmaj' ? '7' : quality === 'dim' ? 'bb7' : 'b7';
+  }
+  if (['9', '11', '13'].includes(number)) extensions.add('9');
+  if (number === '11') extensions.add('11');
+  if (number === '13') {
+    extensions.add('13');
+    // Jazz usage: the natural 11 is kept on minor 13th chords but left out
+    // of major and dominant 13ths, where it clashes with the major 3rd.
+    if (quality === 'minor' || quality === 'minmaj') extensions.add('11');
+  }
+  for (const tension of altered) {
+    if (tension.endsWith('9')) extensions.delete('9');
+    if (tension === '#11') extensions.delete('11');
+    if (tension === 'b13') extensions.delete('13');
+  }
+  if (alt) fifth = null;
+
+  const labels = ['1', sus || third, fifth, sixth, seventh, ...extensions, ...altered, ...added].filter(Boolean);
+  const order = label => { const d = degree(label); return d.num * 100 + d.semis; };
+  const seen = new Set();
+  const tones = labels.sort((a, b) => order(a) - order(b)).filter(label => {
+    const pc = mod12(degree(label).semis);
+    if (seen.has(pc)) return false;
+    seen.add(pc);
+    return true;
+  });
+  const result = { tones, alt, tensions: alt ? ['b9', '#9', '#11', 'b13'] : [] };
+  qualityCache.set(rawSuffix, result);
+  return result;
+}
+
+const chordCache = new Map();
+
+// Parse a full symbol such as 'Bbm7b5', 'F#13#11' or 'C/E'. Throws on nonsense.
+function parseChord(text) {
+  const source = String(text).trim();
+  if (chordCache.has(source)) return chordCache.get(source);
+  const slash = /^(.+?)\/([A-Ga-g](?:bb|##|b|#|♭|♯)?)$/.exec(source);
+  const upper = slash ? slash[1] : source;
+  const match = /^([A-Ga-g])(##|bb|#|b|♯|♭)?(.*)$/.exec(upper);
+  if (!match) throw new Error('A chord starts with its root, like C or Bb.');
+  const root = parseNote(match[1] + (match[2] || ''));
+  const quality = qualityTones(match[3]);
+  const chord = {
+    symbol: source,
+    upper: root.name + match[3],
+    root,
+    suffix: match[3],
+    tones: quality.tones.map(label => spell(root, label)),
+    tensions: quality.tensions.map(label => spell(root, label)),
+    alt: quality.alt,
+    bass: null,
+  };
+  if (slash) {
+    const bass = parseNote(slash[2]);
+    const num = (LETTERS.indexOf(bass.letter) - LETTERS.indexOf(root.letter) + 7) % 7 + 1;
+    let accidental = mod12(bass.pc - root.pc - DEGREE_SEMIS[num]);
+    if (accidental > 6) accidental -= 12;
+    chord.bass = { ...bass, label: accidentalText(accidental) + num, tone: chord.tones.find(t => t.pc === bass.pc) || null };
+  }
+  chordCache.set(source, chord);
+  return chord;
+}
+
+// Score how awkward a spelling is: accidentals, double accidentals, Cb/Fb/E#/B#.
+function spellingScore(root, labels) {
+  return labels.reduce((sum, label) => {
+    const note = spell(root, label);
+    const size = Math.abs(note.accidental);
+    return sum + size + (size >= 2 ? 4 : 0) + (/^(Cb|Fb|E#|B#)$/.test(note.name) ? 0.5 : 0);
+  }, 0);
+}
+
+// Choose between enharmonic roots (Db or C#, …). With `random`, two spellings
+// that read about equally well are both used, so you practise reading each.
+// `margin` keeps the preferred name unless the other is clearly easier to read.
+function pickRoot(pc, labels, { random = false, prefer = ROOTS[pc], margin = 0 } = {}) {
+  const names = ENHARMONIC[pc];
+  if (!names) return ROOTS[pc];
+  const ranked = names
+    .map(name => ({ name, score: spellingScore(parseNote(name), labels) }))
+    .sort((a, b) => a.score - b.score || (b.name === prefer) - (a.name === prefer));
+  const [best, other] = ranked;
+  const gap = other.score - best.score;
+  if (random) {
+    const chance = gap < 1 ? 0.5 : gap < 2 ? 0.2 : 0;
+    return Math.random() < chance ? other.name : best.name;
+  }
+  return best.name !== prefer && gap < margin ? prefer : best.name;
+}
+
+// A functional spelling can land on something like Fb7 (the tritone sub in E♭)
+// or Bbb7; charts write those as E7 and A7, so respell when it reads far better.
+function readableSymbol(symbol) {
+  const chord = parseChord(symbol);
+  const labels = qualityTones(chord.suffix).tones;
+  const plain = pickRoot(chord.root.pc, labels);
+  return spellingScore(parseNote(plain), labels) + 2 <= spellingScore(chord.root, labels) ? plain + chord.suffix : symbol;
+}
+
+function transposeSymbol(symbol, semitones) {
+  const chord = parseChord(symbol);
+  const rootName = pickRoot(mod12(chord.root.pc + semitones), qualityTones(chord.suffix).tones);
+  let result = rootName + chord.suffix;
+  if (chord.bass) result += '/' + spell(parseNote(rootName), chord.bass.label).name;
+  return result;
+}
+
+function guideTones(chord) {
+  const hasThird = chord.tones.some(t => t.num === 3);
+  const third = chord.tones.filter(t => t.num === 3 || (!hasThird && (t.num === 2 || t.num === 4)));
+  const seventh = chord.tones.filter(t => t.num === 7);
+  const sixth = seventh.length ? [] : chord.tones.filter(t => t.num === 6);
+  return [...third, ...sixth, ...seventh];
+}
+
+const ordinal = label => {
+  const num = degree(label).num;
+  return pretty(label) + (num === 1 ? 'st' : num === 2 ? 'nd' : num === 3 ? 'rd' : 'th');
+};
+
+function bassDescription(chord) {
+  const { bass } = chord;
+  const upper = pretty(chord.upper);
+  if (bass.tone) {
+    const inversion = { 3: '1st inversion', 5: '2nd inversion', 7: '3rd inversion' }[bass.tone.num];
+    return `${pretty(bass.name)} is the ${ordinal(bass.tone.label)} of ${upper}${inversion ? ' — ' + inversion : ''}.`;
+  }
+  const d = degree(bass.label);
+  const asTension = d.num === 2 || d.num === 4 || d.num === 6 ? bass.label.replace(/\d+$/, String(d.num + 7)) : bass.label;
+  const soundsLike = chord.suffix === '' && bass.label === '2' ? ` Sounds like ${pretty(bass.name)}9sus4.` : '';
+  return `${pretty(bass.name)} is the ${ordinal(asTension)} of ${upper} — a non-chord bass note.${soundsLike}`;
+}
+
+/* ───────────────────────────── Sound ───────────────────────────── */
+
+const sound = {
+  context: null,
+  output: null,
+  voices: [],
+  ready() {
+    if (!this.context) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return null;
+      this.context = new AudioContext();
+      const compressor = this.context.createDynamicsCompressor();
+      this.output = this.context.createGain();
+      this.output.gain.value = 0.7;
+      this.output.connect(compressor);
+      compressor.connect(this.context.destination);
+    }
+    if (this.context.state === 'suspended') this.context.resume();
+    return this.context;
+  },
+  silence() {
+    if (!this.context) return;
+    const now = this.context.currentTime;
+    for (const gain of this.voices) {
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0.0001, now, 0.03);
+    }
+    this.voices = [];
+  },
+  note(midi, when, duration, level) {
+    const ctx = this.context;
+    const frequency = 440 * 2 ** ((midi - 69) / 12);
+    const envelope = ctx.createGain();
+    envelope.gain.setValueAtTime(0.0001, when);
+    envelope.gain.exponentialRampToValueAtTime(level, when + 0.012);
+    envelope.gain.exponentialRampToValueAtTime(level * 0.4, when + 0.3);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(12000, frequency * 8), when);
+    filter.frequency.exponentialRampToValueAtTime(Math.min(12000, Math.max(500, frequency * 2)), when + duration * 0.7);
+    filter.connect(envelope);
+    envelope.connect(this.output);
+    for (const [type, multiple, gain, detune] of [['triangle', 1, 1, 0], ['sine', 2, 0.3, 4], ['sine', 4, 0.06, -4]]) {
+      const oscillator = ctx.createOscillator();
+      const partial = ctx.createGain();
+      oscillator.type = type;
+      oscillator.frequency.value = frequency * multiple;
+      oscillator.detune.value = detune;
+      partial.gain.value = gain;
+      oscillator.connect(partial);
+      partial.connect(filter);
+      oscillator.start(when);
+      oscillator.stop(when + duration + 0.1);
+    }
+    this.voices.push(envelope);
+  },
+  chord(midis) {
+    if (!this.ready()) return;
+    this.silence();
+    const start = this.context.currentTime + 0.03;
+    const level = 0.36 / Math.sqrt(midis.length);
+    midis.forEach((midi, i) => this.note(midi, start + i * 0.028, 2.6, i === 0 ? level * 1.2 : level));
+  },
+  line(midis) {
+    if (!this.ready()) return;
+    this.silence();
+    const start = this.context.currentTime + 0.03;
+    midis.forEach((midi, i) => this.note(midi, start + i * 0.2, i === midis.length - 1 ? 1.2 : 0.55, 0.3));
+  },
+};
+
+/* ───────────────────────────── Chord catalog ───────────────────────────── */
+
+const CATALOG = [
+  ['Triads', [['', 'major triad'], ['m', 'minor triad'], ['dim', 'diminished triad'], ['aug', 'augmented triad'], ['sus2', 'suspended 2'], ['sus4', 'suspended 4']]],
+  ['Sixth chords', [['6', 'major sixth'], ['m6', 'minor sixth'], ['6/9', 'six-nine'], ['m6/9', 'minor six-nine']]],
+  ['Seventh chords', [['maj7', 'major seventh'], ['7', 'dominant seventh'], ['m7', 'minor seventh'], ['mMaj7', 'minor-major seventh'], ['m7b5', 'half-diminished'], ['dim7', 'diminished seventh']]],
+  ['Extensions', [['maj9', 'major ninth'], ['9', 'dominant ninth'], ['m9', 'minor ninth'], ['mMaj9', 'minor-major ninth'], ['maj11', 'major eleventh'], ['11', 'dominant eleventh'], ['m11', 'minor eleventh'], ['mMaj11', 'minor-major eleventh'], ['maj13', 'major thirteenth'], ['13', 'dominant thirteenth'], ['m13', 'minor thirteenth']]],
+  ['Sus dominants', [['7sus4', 'dominant sus 4'], ['9sus4', 'ninth sus 4'], ['13sus4', 'thirteenth sus 4'], ['7sus2', 'dominant sus 2']]],
+  ['Add chords', [['add9', 'add nine'], ['madd9', 'minor add nine'], ['add11', 'add eleven'], ['madd11', 'minor add eleven'], ['add#11', 'add sharp eleven'], ['add13', 'add thirteen']]],
+  ['Altered dominants', [['7b9', 'flat nine'], ['7#9', 'sharp nine'], ['7#11', 'sharp eleven'], ['7b13', 'flat thirteen'], ['7b5', 'flat five'], ['7#5', 'sharp five'], ['9b5', 'ninth flat five'], ['9#5', 'ninth sharp five'], ['7b9#11', 'flat nine sharp eleven'], ['7#9#11', 'sharp nine sharp eleven'], ['7b9b13', 'flat nine flat thirteen'], ['7#9b13', 'sharp nine flat thirteen'], ['13b9', 'thirteenth flat nine'], ['13#9', 'thirteenth sharp nine'], ['13#11', 'thirteenth sharp eleven'], ['13#9#11', 'thirteenth sharp nine sharp eleven'], ['7alt', 'altered dominant']]],
+  ['Altered major & minor', [['maj7#11', 'major seventh sharp eleven'], ['maj9#11', 'major ninth sharp eleven'], ['maj13#11', 'major thirteenth sharp eleven'], ['maj7#5', 'major seventh sharp five'], ['maj7b5', 'major seventh flat five'], ['m9b5', 'minor ninth flat five'], ['m11b5', 'minor eleventh flat five']]],
+  ['Slash chords', [['slash', 'chord over a bass note']]],
+];
+const QUALITY_NAMES = new Map(CATALOG.flatMap(([, items]) => items));
+const ALL_QUALITIES = [...QUALITY_NAMES.keys()];
+const BASIC = ['maj7', 'm7', '7', 'm7b5', 'dim7', '6', 'm6', 'maj9', 'm9', '9', '11', 'm11', '13', '7b9', '7#9', '7#11', '7b13', '7sus4'];
+const QUIZ_SKIP = new Set(['slash', '7alt']); // can't be named from their notes alone
+const chipLabel = q => q === '' ? 'maj' : q === 'slash' ? 'X/Y' : pretty(q);
+
+const PROGRESSIONS = [
+  { id: 'ii-V-I', name: 'ii–V–I', minor: false, chords: [['2', 'm7'], ['5', '7'], ['1', 'maj7']] },
+  { id: 'ii-V-i', name: 'ii–V–i', minor: true, chords: [['2', 'm7b5'], ['5', '7b9'], ['1', 'mMaj7']] },
+  { id: 'I-vi-ii-V', name: 'I–vi–ii–V', minor: false, chords: [['1', 'maj7'], ['6', 'm7'], ['2', 'm7'], ['5', '7']] },
+  { id: 'iii-vi-ii-V-I', name: 'iii–vi–ii–V–I', minor: false, chords: [['3', 'm7'], ['6', 'm7'], ['2', 'm7'], ['5', '7'], ['1', 'maj7']] },
+  { id: 'rhythm', name: 'I–VI7–ii–V (rhythm changes)', minor: false, chords: [['1', 'maj7'], ['6', '7'], ['2', 'm7'], ['5', '7']] },
+  { id: 'minor-turnaround', name: 'i–♭VI7–iiø–V7 (minor turnaround)', minor: true, chords: [['1', 'm7'], ['b6', '7'], ['2', 'm7b5'], ['5', '7b9']] },
+  { id: 'tritone', name: 'ii–♭II7–I (tritone sub)', minor: false, chords: [['2', 'm7'], ['b2', '7'], ['1', 'maj7']] },
+  { id: 'backdoor', name: 'iv–♭VII7–I (backdoor)', minor: false, chords: [['4', 'm7'], ['b7', '7'], ['1', 'maj7']] },
+];
+
+const MODES = [
+  { id: 'tones', label: 'Chord → tones', title: 'Chord → tones' },
+  { id: 'guide', label: 'Guide tones (3rds & 7ths)', title: 'Guide tones' },
+  { id: 'identify', label: 'Tones → name the chord', title: 'Name the chord', quiz: true },
+  { id: 'interval', label: 'Interval drill (spell one tone)', title: 'Interval drill', quiz: true },
+  { id: 'circle', label: 'Circle of fourths', title: 'Circle of fourths' },
+  { id: 'sequence', label: 'Progressions', title: 'Progressions' },
+];
+const MODE = Object.fromEntries(MODES.map(m => [m.id, m]));
+
+/* ───────────────────────────── Settings & statistics ───────────────────────────── */
+
+const SETTINGS_KEY = 'jazz-chord-settings';
+const STATS_KEY = 'jazz-chord-stats';
+const ADVANCE_OPTIONS = ['off', '2', '3', '5', '8', '10', '15'];
+const REVEAL_OPTIONS = ['off', '1', '2', '3', '5', '8'];
+
+const settings = (() => {
+  const saved = store.get(SETTINGS_KEY, {});
+  const valid = {
+    mode: MODE[saved.mode] ? saved.mode : 'tones',
+    display: ['concert', 'alto', 'both'].includes(saved.display) ? saved.display : 'concert',
+    advance: ADVANCE_OPTIONS.includes(saved.advance) ? saved.advance : 'off',
+    reveal: REVEAL_OPTIONS.includes(saved.reveal) ? saved.reveal : 'off',
+    sound: ['button', 'reveal', 'new'].includes(saved.sound) ? saved.sound : 'button',
+    weighted: saved.weighted === true,
+    roots: Array.isArray(saved.roots) ? saved.roots.filter(pc => ALL_PCS.includes(pc)) : [...ALL_PCS],
+    qualities: Array.isArray(saved.qualities) ? saved.qualities.filter(q => QUALITY_NAMES.has(q)) : [...BASIC],
+    circleQ: saved.circleQ === 'random' || (QUALITY_NAMES.has(saved.circleQ) && saved.circleQ !== 'slash') ? saved.circleQ : '7',
+    progression: saved.progression === 'random' || PROGRESSIONS.some(p => p.id === saved.progression) ? saved.progression : 'random',
+  };
+  return valid;
+})();
+const saveSettings = () => store.set(SETTINGS_KEY, settings);
+
+const freshStats = () => ({ practiced: 0, correct: 0, attempts: 0, total: 0, roots: {}, qualities: {} });
+let stats = { ...freshStats(), ...store.get(STATS_KEY, {}) };
+const saveStats = () => store.set(STATS_KEY, stats);
+
+/* ───────────────────────────── Chord trainer state ───────────────────────────── */
+
+const trainer = { history: [], index: -1, deck: [], deckKey: '', run: null, userPaused: false };
+let view = 'chords';
+const current = () => trainer.history[trainer.index];
+const isQuiz = mode => Boolean(MODE[mode].quiz);
+const qualityKey = chord => chord.bass ? 'slash' : chord.suffix || 'major';
+
+function rootPool() {
+  return settings.roots.length ? settings.roots : ALL_PCS;
+}
+
+function qualityPool(mode, { noSlash = false } = {}) {
+  let pool = settings.qualities.length ? settings.qualities : BASIC;
+  if (isQuiz(mode)) pool = pool.filter(q => !QUIZ_SKIP.has(q));
+  if (noSlash) pool = pool.filter(q => q !== 'slash');
+  return pool.length ? pool : BASIC;
+}
+
+// Random chords are dealt from a shuffled deck of every root × chord type you
+// selected, so everything comes up once before anything repeats. The next card
+// avoids the previous root and the last few chords.
+function drawChord(mode) {
+  const roots = rootPool();
+  const qualities = qualityPool(mode);
+  const previous = trainer.history.slice(-4).map(entry => parseChord(entry.symbol));
+  const lastPc = previous.length ? previous[previous.length - 1].root.pc : -1;
+  const recent = new Set(previous.map(chord => chord.root.pc + '|' + qualityKey(chord)));
+  const fresh = card => !recent.has(card.pc + '|' + (card.q || 'major'));
+
+  let card;
+  if (settings.weighted) {
+    card = weightedCard(roots, qualities, card => card.pc !== lastPc && fresh(card));
+  } else {
+    const key = roots.join() + '|' + qualities.join();
+    if (key !== trainer.deckKey) { trainer.deckKey = key; trainer.deck = []; }
+    if (!trainer.deck.length) trainer.deck = shuffle(roots.flatMap(pc => qualities.map(q => ({ pc, q }))));
+    let i = trainer.deck.findIndex(c => c.pc !== lastPc && fresh(c));
+    if (i < 0) i = trainer.deck.findIndex(fresh);
+    card = trainer.deck.splice(Math.max(0, i), 1)[0];
+  }
+  return card.q === 'slash' ? makeSlash(card.pc) : pickRoot(card.pc, qualityTones(card.q).tones, { random: true }) + card.q;
+}
+
+// "Weight toward misses": chord types and roots you get wrong come up more often.
+function weightedCard(roots, qualities, preferred) {
+  const missRate = record => record ? record.m / (record.a + 2) : 0;
+  let cards = roots.flatMap(pc => qualities.map(q => ({
+    pc, q, weight: 1 + 6 * missRate(stats.qualities[q || 'major']) + 3 * missRate(stats.roots[ROOTS[pc]]),
+  })));
+  const filtered = cards.filter(preferred);
+  if (filtered.length) cards = filtered;
+  let ticket = Math.random() * cards.reduce((sum, c) => sum + c.weight, 0);
+  for (const card of cards) if ((ticket -= card.weight) < 0) return card;
+  return cards[cards.length - 1];
+}
+
+function makeSlash(pc) {
+  if (Math.random() < 0.2) {
+    // A major triad over the note a whole step above its root, e.g. F/G.
+    const upper = pickRoot(pc, ['1', '3', '5'], { random: true });
+    return upper + '/' + spell(parseNote(upper), '2').name;
+  }
+  const suffix = sample(['', 'm', '7', 'm7', 'maj7']);
+  const labels = qualityTones(suffix).tones;
+  const upper = pickRoot(pc, labels, { random: true });
+  return upper + suffix + '/' + spell(parseNote(upper), sample(labels.slice(1))).name;
+}
+
+function newCircleRun() {
+  const start = rand(12);
+  const pool = qualityPool('circle', { noSlash: true });
+  const symbols = [];
+  const roots = [];
+  for (let step = 0; step < 12; step++) {
+    const i = (start + step) % 12;
+    const pc = parseNote(CIRCLE_NAMES[i]).pc;
+    const q = settings.circleQ === 'random' ? sample(pool) : settings.circleQ;
+    const root = pickRoot(pc, qualityTones(q).tones, { prefer: CIRCLE_NAMES[i], margin: 2 });
+    roots.push(root);
+    symbols.push(root + q);
+  }
+  return { type: 'circle', symbols, chips: roots, caption: 'Around the circle from ' + pretty(roots[0]), i: 0 };
+}
+
+function newProgressionRun(previous) {
+  const kinds = settings.progression === 'random' ? PROGRESSIONS : PROGRESSIONS.filter(p => p.id === settings.progression);
+  let kind = sample(kinds);
+  if (kinds.length > 1 && previous?.kind === kind) kind = sample(kinds.filter(k => k !== previous.kind));
+  const pcs = rootPool();
+  let pc = sample(pcs);
+  if (pcs.length > 1 && previous?.tonicPc === pc) pc = sample(pcs.filter(x => x !== pc));
+
+  // Pick the tonic spelling that keeps the whole progression readable (F# vs Gb …).
+  const build = tonicName => {
+    const tonic = parseNote(tonicName);
+    return kind.chords.map(([deg, q]) => readableSymbol(spell(tonic, deg).name + q));
+  };
+  const score = tonicName => build(tonicName).reduce((sum, symbol) => {
+    const chord = parseChord(symbol);
+    return sum + spellingScore(chord.root, qualityTones(chord.suffix).tones);
+  }, 0);
+  const names = ENHARMONIC[pc] || [ROOTS[pc]];
+  const ranked = names.map(name => ({ name, score: score(name) })).sort((a, b) => a.score - b.score);
+  const tonicName = ranked.length > 1 && ranked[1].score - ranked[0].score < 1 && Math.random() < 0.5 ? ranked[1].name : ranked[0].name;
+  const symbols = build(tonicName);
+  return {
+    type: 'sequence', kind, tonicPc: pc, symbols, chips: symbols, i: 0,
+    caption: `${kind.name} in ${pretty(tonicName)}${kind.minor ? ' minor' : ''}`,
+  };
+}
+
+function nextInRun(type) {
+  let run = trainer.run;
+  if (!run || run.type !== type || run.i >= run.symbols.length - 1) {
+    run = trainer.run = type === 'circle' ? newCircleRun() : newProgressionRun(run);
+  } else {
+    run = trainer.run = { ...run, i: run.i + 1 };
+  }
+  return { symbol: run.symbols[run.i], context: run };
+}
+
+function makeEntry(mode, symbol) {
+  const entry = { mode, symbol, context: null, revealed: false, counted: false, result: null, answer: '', feedback: null, shownAt: 0 };
+  if (!symbol) {
+    if (mode === 'circle' || mode === 'sequence') Object.assign(entry, nextInRun(mode));
+    else entry.symbol = drawChord(mode);
+  }
+  if (mode === 'interval') entry.target = sample(parseChord(entry.symbol).tones.slice(1)).label;
+  return entry;
+}
+
+function pushEntry(entry) {
+  trainer.history.length = trainer.index + 1;
+  trainer.history.push(entry);
+  if (trainer.history.length > 300) trainer.history.splice(0, trainer.history.length - 300);
+  trainer.index = trainer.history.length - 1;
+  showEntry();
+}
+
+function go(step) {
+  if (step < 0) {
+    if (trainer.index === 0) return;
+    trainer.index--;
+    showEntry();
+  } else if (trainer.index < trainer.history.length - 1) {
+    trainer.index++;
+    showEntry();
+  } else {
+    pushEntry(makeEntry(settings.mode));
+  }
+}
+
+function showEntry() {
+  const entry = current();
+  if (!entry.result) entry.shownAt = performance.now();
+  $('#answerInput').value = entry.answer;
+  render();
+  clock.start();
+  // Browsers only allow sound after the visitor has interacted with the page.
+  if (settings.sound === 'new' && view === 'chords' && navigator.userActivation?.hasBeenActive !== false) playChord();
+  if (isQuiz(entry.mode) && !entry.result && finePointer.matches && view === 'chords' && $('#settings').hidden && $('#appendix').hidden) {
+    $('#answerInput').focus({ preventScroll: true });
+  }
+}
+
+function changeMode(mode) {
+  if (!MODE[mode]) return;
+  settings.mode = mode;
+  trainer.run = null;
+  saveSettings();
+  syncSettings();
+  pushEntry(makeEntry(mode));
+}
+
+function countPracticed(entry) {
+  if (entry.counted) return;
+  entry.counted = true;
+  stats.practiced++;
+  saveStats();
+}
+
+function record(entry, correct) {
+  const chord = parseChord(entry.symbol);
+  stats.attempts++;
+  stats.total += Math.min(60000, performance.now() - entry.shownAt);
+  if (correct) stats.correct++;
+  for (const [bucket, key] of [[stats.roots, ROOTS[chord.root.pc]], [stats.qualities, qualityKey(chord)]]) {
+    bucket[key] ??= { a: 0, m: 0 };
+    bucket[key].a++;
+    if (!correct) bucket[key].m++;
+  }
+  saveStats();
+}
+
+function setRevealed(value, { auto = false } = {}) {
+  const entry = current();
+  entry.revealed = value;
+  if (value) {
+    countPracticed(entry);
+    if (isQuiz(entry.mode) && !entry.result) {
+      // Asking for the answer counts as a miss; an automatic reveal doesn't.
+      entry.result = auto ? 'shown' : 'gave-up';
+      if (!auto) record(entry, false);
+    }
+    if (settings.sound === 'reveal') playChord();
+  }
+  render();
+}
+
+function submitAnswer() {
+  const entry = current();
+  if (entry.result) return go(1);
+  const text = $('#answerInput').value.trim();
+  if (!text) return setRevealed(true);
+  const chord = parseChord(entry.symbol);
+  const symbol = pretty(chord.symbol);
+  let correct;
+  let message;
+
+  if (entry.mode === 'interval') {
+    const target = chord.tones.find(t => t.label === entry.target);
+    const guess = parseNote(text);
+    if (!guess) {
+      entry.feedback = { kind: 'note', text: `“${text}” isn't a note name. Try something like E♭ or F♯.` };
+      return render();
+    }
+    correct = guess.name === target.name;
+    message = correct
+      ? `Correct — ${pretty(target.name)} is the ${pretty(target.label)} of ${symbol}.`
+      : guess.pc === target.pc
+        ? `Right pitch, wrong spelling — the ${pretty(target.label)} of ${symbol} is written ${pretty(target.name)}.`
+        : `Not quite — the ${pretty(target.label)} of ${symbol} is ${pretty(target.name)}.`;
+  } else {
+    let guess;
+    try { guess = parseChord(text); } catch {
+      entry.feedback = { kind: 'note', text: `Couldn't read “${text}” as a chord symbol. Try something like B♭m7 or F♯7♯9.` };
+      return render();
+    }
+    const pcs = c => [...new Set(c.tones.map(t => t.pc))].sort((a, b) => a - b).join();
+    correct = guess.root.pc === chord.root.pc && pcs(guess) === pcs(chord);
+    message = correct
+      ? `Correct — ${symbol}.`
+      : `Not quite — this is ${symbol}. ${pretty(guess.root.name + guess.suffix)} would be ${guess.tones.map(t => pretty(t.name)).join(' ')}.`;
+  }
+
+  entry.answer = text;
+  entry.result = correct ? 'correct' : 'wrong';
+  entry.feedback = { kind: correct ? 'good' : 'bad', text: message };
+  record(entry, correct);
+  countPracticed(entry);
+  entry.revealed = true;
+  if (settings.sound === 'reveal') playChord();
+  render();
+  clock.sync();
+}
+
+function playChord() {
+  const chord = parseChord(current().symbol);
+  // Alto sax sounds a major 6th below written pitch: written C is concert E♭.
+  const shift = settings.display === 'concert' ? 0 : 3;
+  const rootPc = mod12(chord.root.pc + shift);
+  const bassPc = chord.bass ? mod12(chord.bass.pc + shift) : rootPc;
+  const bass = 40 + mod12(bassPc - 4);
+  const base = 52 + mod12(rootPc - 4);
+  const labels = chord.tones.map(t => t.label).concat(chord.alt ? ['#9', 'b13'] : []);
+  const upper = labels.filter(label => chord.bass || label !== '1').map(label => base + degree(label).semis);
+  sound.chord([bass, ...upper]);
+}
+
+/* ───────────────────────────── Auto-advance clock ───────────────────────────── */
+
+// Timers for auto-reveal and auto-advance can be held (settings or index open,
+// tab hidden, an answer being typed, or the pause button) and resume where they
+// left off. The progress bar is a Web Animation paused and resumed alongside.
+const clock = {
+  timers: [],
+  bar: null,
+  held: true,
+  start() {
+    this.stop();
+    const entry = current();
+    const advance = settings.advance === 'off' ? 0 : +settings.advance * 1000;
+    const reveal = settings.reveal === 'off' ? 0 : +settings.reveal * 1000;
+    $('#autoBar').hidden = !advance;
+    if (reveal && !entry.revealed && (!advance || reveal < advance)) {
+      this.timers.push({ remaining: reveal, done: () => { if (current() === entry && !entry.revealed) setRevealed(true, { auto: true }); } });
+    }
+    if (advance) {
+      this.timers.push({ remaining: advance, done: () => { if (current() === entry) go(1); } });
+      this.bar = $('#autoFill').animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: advance, fill: 'forwards' });
+      this.bar.pause();
+    }
+    this.held = true;
+    this.sync();
+  },
+  stop() {
+    for (const timer of this.timers) clearTimeout(timer.id);
+    this.timers = [];
+    this.bar?.cancel();
+    this.bar = null;
+  },
+  run() {
+    const now = performance.now();
+    for (const timer of this.timers) {
+      timer.due = now + timer.remaining;
+      timer.id = setTimeout(() => {
+        this.timers = this.timers.filter(t => t !== timer);
+        timer.done();
+      }, timer.remaining);
+    }
+    this.bar?.play();
+  },
+  hold() {
+    const now = performance.now();
+    for (const timer of this.timers) {
+      clearTimeout(timer.id);
+      timer.remaining = Math.max(0, timer.due - now);
+    }
+    this.bar?.pause();
+  },
+  sync() {
+    const entry = current();
+    const typing = isQuiz(entry.mode) && !entry.result && $('#answerInput').value.trim() !== '';
+    const hold = trainer.userPaused || typing || document.hidden || view !== 'chords' || !$('#settings').hidden || !$('#appendix').hidden;
+    if (hold && !this.held) this.hold();
+    if (!hold && this.held) this.run();
+    this.held = hold;
+    $('#pauseButton').textContent = trainer.userPaused ? 'RESUME' : 'PAUSE';
+  },
+};
+
+/* ───────────────────────────── Rendering ───────────────────────────── */
+
+function toneRow(tones, { degrees = true, target = null } = {}) {
+  return '<div class="tone-row">' + tones.map(t =>
+    `<div${t.label === target ? ' class="target"' : ''}><strong>${pretty(t.name)}</strong>${degrees ? `<small>${pretty(t.label)}</small>` : ''}</div>`
+  ).join('') + '</div>';
+}
+
+function render() {
+  const entry = current();
+  const chord = parseChord(entry.symbol);
+  const mode = entry.mode;
+  const quiz = isQuiz(mode);
+  const both = settings.display === 'both' && !quiz;
+  const concert = both ? parseChord(transposeSymbol(entry.symbol, 3)) : null;
+
+  const pitch = settings.display === 'alto' ? ' · alto sax, written pitch' : settings.display === 'both' ? ' · alto written + concert' : '';
+  $('#modeLabel').textContent = MODE[mode].title + pitch;
+
+  const context = entry.context;
+  $('#context').innerHTML = context
+    ? '<div class="progression">' + context.chips.map((chip, i) =>
+        `<span class="${i === context.i ? 'active' : i < context.i ? 'done' : ''}">${pretty(chip)}</span>`).join('') +
+      `</div><div class="caption">${escapeHtml(context.caption)}</div>`
+    : '';
+
+  const question = $('#question');
+  const subline = $('#subline');
+  if (mode === 'identify') {
+    question.innerHTML = toneRow(chord.tones, { degrees: false });
+    subline.textContent = 'Name the chord. The first note is the root.';
+  } else {
+    question.textContent = pretty(chord.symbol);
+    subline.innerHTML = mode === 'interval'
+      ? `What is the <strong>${pretty(entry.target)}</strong>?`
+      : both ? `Concert: <strong>${pretty(concert.symbol)}</strong>` : '';
+  }
+
+  const form = $('#quiz');
+  const input = $('#answerInput');
+  form.hidden = !quiz;
+  input.readOnly = Boolean(entry.result);
+  input.placeholder = mode === 'interval' ? 'Note name, e.g. Db' : 'Chord symbol, e.g. Bbm7';
+  $('#checkButton').textContent = entry.result ? 'NEXT →' : 'CHECK';
+
+  const feedback = $('#feedback');
+  feedback.className = 'feedback' + (entry.feedback ? ' ' + entry.feedback.kind : '');
+  feedback.textContent = entry.feedback?.text || '';
+
+  let html = '';
+  if (entry.revealed) {
+    const shown = c => mode === 'guide' ? guideTones(c) : c.tones;
+    if (mode === 'interval') {
+      html = toneRow(chord.tones, { target: entry.target });
+    } else if (mode === 'identify') {
+      html = `<p class="answer-name">${pretty(chord.symbol)}</p>` + toneRow(chord.tones);
+    } else if (both) {
+      html = '<p class="row-label">Alto · written</p>' + toneRow(shown(chord)) + '<p class="row-label">Concert</p>' + toneRow(shown(concert));
+    } else {
+      html = toneRow(shown(chord));
+    }
+    if (chord.alt && mode !== 'guide') {
+      html += `<p class="note">Altered tensions: ${chord.tensions.map(t => `${pretty(t.name)} (${pretty(t.label)})`).join(' · ')}</p>`;
+    }
+    if (chord.bass && mode !== 'guide') html += `<p class="note">Bass: ${bassDescription(chord)}</p>`;
+  } else if (!quiz) {
+    html = `<p class="placeholder">${mode === 'guide' ? 'Find the 3rd and 7th' : 'Say or play the chord tones'}, then reveal.</p>`;
+  }
+  $('#answer').innerHTML = html;
+
+  const what = quiz ? 'ANSWER' : mode === 'guide' ? 'GUIDE TONES' : 'CHORD TONES';
+  const reveal = $('#reveal');
+  reveal.textContent = (entry.revealed ? 'HIDE ' : 'SHOW ') + what;
+  reveal.className = entry.revealed || quiz ? '' : 'primary';
+  reveal.title = (entry.revealed ? 'Hide' : 'Show') + ' (Space or X)';
+  $('#previous').disabled = trainer.index === 0;
+  renderAside();
+}
+
+function mostMissed(bucket) {
+  const ranked = Object.entries(bucket)
+    .filter(([, r]) => r.a >= 3 && r.m / r.a >= 0.34)
+    .sort((a, b) => b[1].m / b[1].a - a[1].m / a[1].a);
+  return ranked[0]?.[0];
+}
+
+function renderAside() {
+  const hint = $('#keyboardHint');
+  if (view === 'scales') {
+    $('#statistics').textContent = `${scaleStats.reviewed} pattern${scaleStats.reviewed === 1 ? '' : 's'} reviewed`;
+    hint.textContent = 'Keys: ←/Z previous · Space/X notes · →/C next · M play · L dark mode';
+    return;
+  }
+  const parts = [`${stats.practiced} chord${stats.practiced === 1 ? '' : 's'} practiced`];
+  if (stats.attempts) {
+    parts.push(`${Math.round(stats.correct / stats.attempts * 100)}% quiz accuracy`);
+    parts.push(`${(stats.total / stats.attempts / 1000).toFixed(1)}s average`);
+  }
+  const weakQuality = mostMissed(stats.qualities);
+  const weakRoot = mostMissed(stats.roots);
+  const weak = [weakQuality && (weakQuality === 'major' ? 'major triads' : weakQuality === 'slash' ? 'slash chords' : pretty(weakQuality) + ' chords'), weakRoot && pretty(weakRoot) + ' roots'].filter(Boolean);
+  if (weak.length) parts.push('most missed: ' + weak.join(', '));
+  $('#statistics').textContent = parts.join(' · ');
+  hint.textContent = 'Keys: ←/Z previous · Space/X answer · →/C next · M play · V drill · / settings · L dark mode';
+}
+
+/* ───────────────────────────── Settings panel ───────────────────────────── */
+
+function renderSettings() {
+  const circleOptions = option('random', 'Mix of your chord types', settings.circleQ) +
+    ALL_QUALITIES.filter(q => q !== 'slash').map(q => option(q, q === '' ? 'Major triad' : `${pretty(q)} — ${QUALITY_NAMES.get(q)}`, settings.circleQ)).join('');
+  const progressionOptions = option('random', 'Mix (all of them)', settings.progression) +
+    PROGRESSIONS.map(p => option(p.id, p.name + (p.minor ? ' (minor)' : ''), settings.progression)).join('');
+
+  $('#settings').innerHTML = `
+    <div class="field"><label for="setMode">Practice</label>
+      <select id="setMode">${MODES.map(m => option(m.id, m.label, settings.mode)).join('')}</select>
+      <span class="hint" id="modeHint"></span></div>
+    <div class="field"><label for="setDisplay">Pitch</label>
+      <select id="setDisplay">${option('concert', 'Concert pitch', settings.display)}${option('alto', 'Alto sax (E♭) · written', settings.display)}${option('both', 'Alto written + concert', settings.display)}</select>
+      <span class="hint">Alto chords play back at concert pitch.</span></div>
+    <div class="field"><label for="setAdvance">Next chord</label>
+      <select id="setAdvance">${ADVANCE_OPTIONS.map(v => option(v, v === 'off' ? 'Manual' : `Every ${v} seconds`, settings.advance)).join('')}</select></div>
+    <div class="field"><label for="setReveal">Auto reveal</label>
+      <select id="setReveal">${REVEAL_OPTIONS.map(v => option(v, v === 'off' ? 'Off' : `After ${v} second${v === '1' ? '' : 's'}`, settings.reveal)).join('')}</select>
+      <span class="hint warn" id="revealWarning" hidden>Shorter than the chord timer, or it never shows.</span></div>
+    <div class="field"><label for="setSound">Sound</label>
+      <select id="setSound">${option('button', 'Only when I press Play', settings.sound)}${option('reveal', 'Play on reveal', settings.sound)}${option('new', 'Play each new chord', settings.sound)}</select></div>
+    <div class="field"><label for="setCircle">Circle of fourths</label>
+      <select id="setCircle">${circleOptions}</select>
+      <span class="hint">Each lap starts on a random key.</span></div>
+    <div class="field"><label for="setProgression">Progression</label>
+      <select id="setProgression">${progressionOptions}</select>
+      <span class="hint">Keys are picked at random from your roots.</span>
+      <button class="small" id="newProgression" style="margin-top:8px">NEW PROGRESSION</button></div>
+    <div class="field"><span class="legend">Order</span>
+      <label class="check"><input type="checkbox" id="setWeighted"${settings.weighted ? ' checked' : ''}> Bring back chords I miss more often</label>
+      <span class="hint">Otherwise every chord in your selection comes up once, shuffled, before any repeats.</span></div>
+    <div class="wide">
+      <div class="legend">Roots <span class="count" id="rootCount"></span>
+        <button class="small" data-roots="all">ALL</button><button class="small" data-roots="none">NONE</button></div>
+      <div class="chips">${ALL_PCS.map(pc => `<button class="chip" data-root="${pc}" aria-pressed="false">${pretty(ROOTS[pc])}</button>`).join('')}</div>
+      <span class="hint">Black-key roots use whichever spelling reads better for the chord — D♭7 or C♯7, F♯m7 rather than G♭m7.</span>
+    </div>
+    <div class="wide">
+      <div class="legend">Chord types <span class="count" id="qualityCount"></span>
+        <button class="small" data-qualities="all">ALL</button><button class="small" data-qualities="basic">BASIC JAZZ</button><button class="small" data-qualities="none">NONE</button></div>
+      ${CATALOG.map(([group, items]) => `
+        <div class="type-group">
+          <button class="group-name" data-group="${escapeHtml(group)}" title="Select or clear the whole group">${escapeHtml(group)}<small></small></button>
+          <div class="chips">${items.map(([q, name]) => `<button class="chip" data-quality="${escapeHtml(q)}" title="${escapeHtml(name)}" aria-pressed="false">${chipLabel(q)}</button>`).join('')}</div>
+        </div>`).join('')}
+    </div>`;
+  syncSettings();
+}
+
+function syncSettings() {
+  const panel = $('#settings');
+  panel.querySelector('#setMode').value = settings.mode;
+  const roots = new Set(settings.roots);
+  const qualities = new Set(settings.qualities);
+  panel.querySelectorAll('[data-root]').forEach(chip => chip.setAttribute('aria-pressed', roots.has(+chip.dataset.root)));
+  panel.querySelectorAll('[data-quality]').forEach(chip => chip.setAttribute('aria-pressed', qualities.has(chip.dataset.quality)));
+  panel.querySelectorAll('[data-group]').forEach(button => {
+    const items = CATALOG.find(([group]) => group === button.dataset.group)[1];
+    button.querySelector('small').textContent = `${items.filter(([q]) => qualities.has(q)).length} of ${items.length}`;
+  });
+  $('#rootCount').textContent = roots.size ? `${roots.size} of 12` : 'none picked — using all 12';
+  $('#qualityCount').textContent = qualities.size ? `${qualities.size} selected` : 'none picked — using basic jazz';
+  $('#revealWarning').hidden = !(settings.advance !== 'off' && settings.reveal !== 'off' && +settings.reveal >= +settings.advance);
+  $('#modeHint').textContent = isQuiz(settings.mode) ? 'Slash chords and 7alt are skipped here: their notes alone don\'t name them.' : '';
+}
+
+function bindSettings() {
+  const panel = $('#settings');
+  panel.addEventListener('change', event => {
+    const t = event.target;
+    if (t.id === 'setMode') return changeMode(t.value);
+    if (t.id === 'setDisplay') settings.display = t.value;
+    if (t.id === 'setAdvance') settings.advance = t.value;
+    if (t.id === 'setReveal') settings.reveal = t.value;
+    if (t.id === 'setSound') settings.sound = t.value;
+    if (t.id === 'setWeighted') settings.weighted = t.checked;
+    if (t.id === 'setCircle') settings.circleQ = t.value;
+    if (t.id === 'setProgression') settings.progression = t.value;
+    saveSettings();
+    syncSettings();
+    if (t.id === 'setAdvance' || t.id === 'setReveal') clock.start();
+    if ((t.id === 'setCircle' && settings.mode === 'circle') || (t.id === 'setProgression' && settings.mode === 'sequence')) {
+      trainer.run = null;
+      pushEntry(makeEntry(settings.mode));
+    } else {
+      render();
+    }
+  });
+
+  panel.addEventListener('click', event => {
+    const t = event.target.closest('button');
+    if (!t) return;
+    if (t.id === 'newProgression') {
+      if (settings.mode !== 'sequence') return changeMode('sequence');
+      trainer.run = null;
+      return pushEntry(makeEntry('sequence'));
+    }
+    const toggle = (list, value) => list.includes(value) ? list.filter(x => x !== value) : [...list, value];
+    if (t.dataset.root) settings.roots = toggle(settings.roots, +t.dataset.root);
+    else if (t.dataset.roots) settings.roots = t.dataset.roots === 'all' ? [...ALL_PCS] : [];
+    else if (t.dataset.quality !== undefined) settings.qualities = toggle(settings.qualities, t.dataset.quality);
+    else if (t.dataset.qualities) settings.qualities = { all: [...ALL_QUALITIES], basic: [...BASIC], none: [] }[t.dataset.qualities];
+    else if (t.dataset.group) {
+      const items = CATALOG.find(([group]) => group === t.dataset.group)[1].map(([q]) => q);
+      const allOn = items.every(q => settings.qualities.includes(q));
+      settings.qualities = allOn ? settings.qualities.filter(q => !items.includes(q)) : [...new Set([...settings.qualities, ...items])];
+    } else return;
+    settings.roots.sort((a, b) => a - b);
+    saveSettings();
+    syncSettings();
+  });
+}
+
+/* ───────────────────────────── Index panel ───────────────────────────── */
+
+function renderIndex() {
+  const panel = $('#appendix');
+  if (!panel.innerHTML) {
+    panel.innerHTML = `
+      <h2>CHORD FORM INDEX</h2>
+      <label class="index-key">EXAMPLES IN <select id="indexKey">${ROOTS.map(r => option(r, pretty(r), 'C')).join('')}</select></label>
+      <p>Chord-tone formulas as used in jazz. Altered fifths replace the plain fifth, and the natural 11 is left out of major and dominant 13th chords because it clashes with the 3rd. Click any row to practice that chord.</p>
+      <table class="formula-table"><thead><tr><th>Type</th><th>Formula</th><th>Example</th></tr></thead><tbody id="formulaRows"></tbody></table>`;
+    panel.querySelector('#indexKey').addEventListener('change', renderIndex);
+    const rows = panel.querySelector('#formulaRows');
+    const practice = row => row && practiceSymbol(row.dataset.symbol);
+    rows.addEventListener('click', event => practice(event.target.closest('tr[data-symbol]')));
+    rows.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); practice(event.target.closest('tr[data-symbol]')); }
+    });
+  }
+  const key = panel.querySelector('#indexKey').value;
+  panel.querySelector('#formulaRows').innerHTML = CATALOG.map(([group, items]) =>
+    `<tr class="group"><td colspan="3">${escapeHtml(group)}</td></tr>` + items.map(([q, name]) => {
+      const symbol = q === 'slash' ? key + '/' + spell(parseNote(key), '3').name : key + q;
+      const formula = q === 'slash' ? 'upper chord / bass note' : qualityTones(q).tones.map(pretty).join(' ') + (q === '7alt' ? ' + ♭9 ♯9 ♯11 ♭13' : '');
+      return `<tr data-symbol="${escapeHtml(symbol)}" tabindex="0"><td>${escapeHtml(name)}</td><td>${formula}</td><td>${pretty(symbol)}</td></tr>`;
+    }).join('')).join('');
+}
+
+function practiceSymbol(symbol) {
+  if (settings.mode !== 'tones' && settings.mode !== 'guide') {
+    settings.mode = 'tones';
+    saveSettings();
+    syncSettings();
+  }
+  togglePanel('appendix', false);
+  pushEntry(makeEntry(settings.mode, symbol));
+}
+
+function togglePanel(id, force) {
+  const target = $('#' + id);
+  const open = force ?? target.hidden;
+  for (const [panelId, buttonId] of [['settings', 'settingsButton'], ['appendix', 'indexButton']]) {
+    const show = panelId === id && open;
+    $('#' + panelId).hidden = !show;
+    $('#' + buttonId).setAttribute('aria-expanded', show);
+  }
+  clock.sync();
+}
+
+/* ───────────────────────────── Scale lab ───────────────────────────── */
+
+const SCALE_LIBRARY = [
+  ['major', 'Major scale', 'Scales', 'scale', '1 2 3 4 5 6 7', 'The primary diatonic scale; also called Ionian.'],
+  ['natural-minor', 'Natural minor', 'Scales', 'scale', '1 2 b3 4 5 b6 b7', 'The Aeolian sound: a natural minor 3rd, 6th, and 7th.'],
+  ['harmonic-minor', 'Harmonic minor', 'Scales', 'scale', '1 2 b3 4 5 b6 7', 'Natural minor with a raised 7th.'],
+  ['melodic-minor', 'Melodic minor', 'Scales', 'scale', '1 2 b3 4 5 6 7', 'Jazz melodic minor: minor 3rd with major 6th and 7th.'],
+  ['major-pentatonic', 'Major pentatonic', 'Scales', 'scale', '1 2 3 5 6', 'A five-note major vocabulary with no semitone friction.'],
+  ['minor-pentatonic', 'Minor pentatonic', 'Scales', 'scale', '1 b3 4 5 b7', 'A compact minor vocabulary used across jazz, blues, and improvisation.'],
+  ['blues', 'Blues scale', 'Scales', 'scale', '1 b3 4 b5 5 b7', 'Minor pentatonic with the added blue note.'],
+  ['whole-tone', 'Whole tone', 'Scales', 'scale', '1 2 3 #4 #5 b7', 'Six equidistant notes; useful over augmented dominant sounds.'],
+  ['whole-half-diminished', 'Diminished whole-half', 'Scales', 'scale', '1 2 b3 4 b5 b6 6 7', 'Symmetrical diminished scale, whole step first; the sound of diminished 7th chords.'],
+  ['half-whole-diminished', 'Diminished half-whole', 'Scales', 'scale', '1 b2 b3 3 b5 5 6 b7', 'Symmetrical dominant diminished scale, half step first; the classic sound over 7♭9 chords.'],
+  ['chromatic', 'Chromatic', 'Scales', 'scale', '1 b2 2 b3 3 4 #4 5 b6 6 b7 7', 'Every pitch class, spelled as a rising chromatic line.'],
+
+  ['ionian', 'Ionian', 'Major modes', 'mode', '1 2 3 4 5 6 7', 'Major scale from its first degree.'],
+  ['dorian', 'Dorian', 'Major modes', 'mode', '1 2 b3 4 5 6 b7', 'Minor mode with a natural 6th.'],
+  ['phrygian', 'Phrygian', 'Major modes', 'mode', '1 b2 b3 4 5 b6 b7', 'Minor mode with a lowered 2nd.'],
+  ['lydian', 'Lydian', 'Major modes', 'mode', '1 2 3 #4 5 6 7', 'Major mode with a raised 4th.'],
+  ['mixolydian', 'Mixolydian', 'Major modes', 'mode', '1 2 3 4 5 6 b7', 'Dominant mode with a lowered 7th.'],
+  ['aeolian', 'Aeolian', 'Major modes', 'mode', '1 2 b3 4 5 b6 b7', 'The natural minor mode.'],
+  ['locrian', 'Locrian', 'Major modes', 'mode', '1 b2 b3 4 b5 b6 b7', 'Minor mode with a lowered 2nd and 5th.'],
+
+  ['melodic-minor-mode', 'Melodic minor', 'Melodic minor modes', 'mode', '1 2 b3 4 5 6 7', 'The parent jazz minor scale.'],
+  ['dorian-b2', 'Dorian b2', 'Melodic minor modes', 'mode', '1 b2 b3 4 5 6 b7', 'The second mode of melodic minor.'],
+  ['lydian-augmented', 'Lydian augmented', 'Melodic minor modes', 'mode', '1 2 3 #4 #5 6 7', 'The third mode of melodic minor.'],
+  ['lydian-dominant', 'Lydian dominant', 'Melodic minor modes', 'mode', '1 2 3 #4 5 6 b7', 'The fourth mode; a dominant sound with a raised 4th.'],
+  ['mixolydian-b6', 'Mixolydian b6', 'Melodic minor modes', 'mode', '1 2 3 4 5 b6 b7', 'The fifth mode of melodic minor.'],
+  ['locrian-natural-2', 'Locrian natural 2', 'Melodic minor modes', 'mode', '1 2 b3 4 b5 b6 b7', 'The sixth mode of melodic minor.'],
+  ['altered', 'Altered / super Locrian', 'Melodic minor modes', 'mode', '1 b2 b3 b4 b5 b6 b7', 'The seventh mode; altered dominant vocabulary.'],
+
+  ['harmonic-minor-mode', 'Harmonic minor', 'Harmonic minor modes', 'mode', '1 2 b3 4 5 b6 7', 'The parent harmonic minor scale.'],
+  ['locrian-sharp-6', 'Locrian #6', 'Harmonic minor modes', 'mode', '1 b2 b3 4 b5 6 b7', 'The second mode of harmonic minor.'],
+  ['ionian-sharp-5', 'Ionian #5', 'Harmonic minor modes', 'mode', '1 2 3 4 #5 6 7', 'The third mode of harmonic minor.'],
+  ['dorian-sharp-4', 'Dorian #4', 'Harmonic minor modes', 'mode', '1 2 b3 #4 5 6 b7', 'The fourth mode of harmonic minor.'],
+  ['phrygian-dominant', 'Phrygian dominant', 'Harmonic minor modes', 'mode', '1 b2 3 4 5 b6 b7', 'The fifth mode; the classic dominant sound with a b9.'],
+  ['lydian-sharp-2', 'Lydian #2', 'Harmonic minor modes', 'mode', '1 #2 3 #4 5 6 7', 'The sixth mode of harmonic minor.'],
+  ['super-locrian-bb7', 'Super Locrian bb7', 'Harmonic minor modes', 'mode', '1 b2 b3 b4 b5 b6 bb7', 'The seventh mode of harmonic minor.'],
+
+  ['major-triad', 'Major triad', 'Arpeggios', 'arpeggio', '1 3 5', 'Root, major 3rd, and perfect 5th.'],
+  ['minor-triad', 'Minor triad', 'Arpeggios', 'arpeggio', '1 b3 5', 'Root, minor 3rd, and perfect 5th.'],
+  ['diminished-triad', 'Diminished triad', 'Arpeggios', 'arpeggio', '1 b3 b5', 'Root, minor 3rd, and diminished 5th.'],
+  ['augmented-triad', 'Augmented triad', 'Arpeggios', 'arpeggio', '1 3 #5', 'Root, major 3rd, and augmented 5th.'],
+  ['sus4-triad', 'Suspended 4', 'Arpeggios', 'arpeggio', '1 4 5', 'The 3rd is suspended up to the 4th.'],
+  ['major-sixth', 'Major 6', 'Arpeggios', 'arpeggio', '1 3 5 6', 'Major triad plus the 6th.'],
+  ['minor-sixth', 'Minor 6', 'Arpeggios', 'arpeggio', '1 b3 5 6', 'Minor triad plus the natural 6th.'],
+  ['major-seventh', 'Major 7', 'Arpeggios', 'arpeggio', '1 3 5 7', 'Major triad plus a major 7th.'],
+  ['dominant-seventh', 'Dominant 7', 'Arpeggios', 'arpeggio', '1 3 5 b7', 'Major triad plus a minor 7th.'],
+  ['minor-seventh', 'Minor 7', 'Arpeggios', 'arpeggio', '1 b3 5 b7', 'Minor triad plus a minor 7th.'],
+  ['half-diminished-seventh', 'Half-diminished 7', 'Arpeggios', 'arpeggio', '1 b3 b5 b7', 'Diminished triad plus a minor 7th.'],
+  ['diminished-seventh', 'Diminished 7', 'Arpeggios', 'arpeggio', '1 b3 b5 bb7', 'A fully diminished seventh arpeggio.'],
+  ['minor-major-seventh', 'Minor-major 7', 'Arpeggios', 'arpeggio', '1 b3 5 7', 'Minor triad plus a major 7th.'],
+  ['dominant-sus4', 'Dominant 7 sus4', 'Arpeggios', 'arpeggio', '1 4 5 b7', 'Suspended dominant arpeggio.'],
+  ['major-ninth', 'Major 9', 'Arpeggios', 'arpeggio', '1 3 5 7 9', 'Major 7 arpeggio plus the 9th.'],
+  ['dominant-ninth', 'Dominant 9', 'Arpeggios', 'arpeggio', '1 3 5 b7 9', 'Dominant 7 arpeggio plus the 9th.'],
+  ['minor-ninth', 'Minor 9', 'Arpeggios', 'arpeggio', '1 b3 5 b7 9', 'Minor 7 arpeggio plus the 9th.'],
+  ['dominant-thirteenth', 'Dominant 13', 'Arpeggios', 'arpeggio', '1 3 5 b7 9 11 13', 'Every stacked third up to the 13th.'],
+].map(([id, name, group, kind, formula, description]) => ({ id, name: pretty(name), group, kind, labels: formula.split(' '), description }));
+const SCALE_BY_ID = Object.fromEntries(SCALE_LIBRARY.map(item => [item.id, item]));
+const SCALE_GROUPS = [...new Set(SCALE_LIBRARY.map(item => item.group))];
+const SCALE_SETS = {
+  all: ['Everything', () => true],
+  scales: ['Scales', item => item.kind === 'scale'],
+  modes: ['All modes', item => item.kind === 'mode'],
+  major: ['Major modes', item => item.group === 'Major modes'],
+  melodic: ['Melodic minor modes', item => item.group === 'Melodic minor modes'],
+  harmonic: ['Harmonic minor modes', item => item.group === 'Harmonic minor modes'],
+  arpeggios: ['Arpeggios', item => item.kind === 'arpeggio'],
+};
+const kindLabel = item => item.kind.toUpperCase();
+
+const scaleSettings = (() => {
+  const saved = store.get('jazz-scale-settings', {});
+  return {
+    key: saved.key === 'all' || ALL_PCS.includes(saved.key) ? saved.key : 'all',
+    set: SCALE_SETS[saved.set] ? saved.set : 'all',
+    order: saved.order === 'ordered' ? 'ordered' : 'shuffle',
+    session: saved.session === 'practice' ? 'practice' : 'study',
+  };
+})();
+let scaleStats = { reviewed: 0, ...store.get('jazz-scale-stats', {}) };
+const lab = { history: [], index: -1, deck: [], deckKey: '' };
+const labEntry = () => lab.history[lab.index];
+const scaleItems = () => SCALE_LIBRARY.filter(SCALE_SETS[scaleSettings.set][1]);
+const scaleKeys = () => scaleSettings.key === 'all' ? ALL_PCS : [scaleSettings.key];
+const scaleKeyName = (pc, item) => pickRoot(pc, item.labels);
+
+function nextScalePick() {
+  const items = scaleItems();
+  const keys = scaleKeys();
+  const now = labEntry();
+  if (scaleSettings.order === 'shuffle') {
+    const deckKey = keys.join() + '|' + scaleSettings.set;
+    if (deckKey !== lab.deckKey) { lab.deckKey = deckKey; lab.deck = []; }
+    if (!lab.deck.length) lab.deck = shuffle(keys.flatMap(pc => items.map(item => ({ id: item.id, pc }))));
+    let i = lab.deck.findIndex(card => !now || (card.id !== now.id && (keys.length === 1 || card.pc !== now.pc)));
+    if (i < 0) i = 0;
+    return lab.deck.splice(i, 1)[0];
+  }
+  // In order: every key of one pattern, then the next pattern.
+  const at = now ? items.findIndex(item => item.id === now.id) : -1;
+  if (at < 0) return { id: items[0].id, pc: keys[0] };
+  const keyAt = keys.indexOf(now.pc);
+  if (keyAt >= 0 && keyAt < keys.length - 1) return { id: now.id, pc: keys[keyAt + 1] };
+  return { id: items[(at + 1) % items.length].id, pc: keys[0] };
+}
+
+function pushScale(pick) {
+  lab.history.length = lab.index + 1;
+  lab.history.push({ ...pick, revealed: scaleSettings.session === 'study', seen: false });
+  if (lab.history.length > 300) lab.history.shift();
+  lab.index = lab.history.length - 1;
+  renderScale();
+}
+
+function moveScale(step) {
+  if (step < 0) {
+    if (lab.index > 0) { lab.index--; renderScale(); }
+  } else if (lab.index < lab.history.length - 1) {
+    lab.index++;
+    renderScale();
+  } else {
+    pushScale(nextScalePick());
+  }
+}
+
+function toggleScaleNotes() {
+  const entry = labEntry();
+  entry.revealed = !entry.revealed;
+  renderScale();
+}
+
+function playScale() {
+  const entry = labEntry();
+  const item = SCALE_BY_ID[entry.id];
+  const base = 55 + mod12(entry.pc - 7);
+  const notes = item.labels.map(label => base + degree(label).semis);
+  if (item.kind !== 'arpeggio') notes.push(base + 12);
+  sound.line(notes);
+}
+
+function renderScale() {
+  const entry = labEntry();
+  const item = SCALE_BY_ID[entry.id];
+  const keyName = scaleKeyName(entry.pc, item);
+  const root = parseNote(keyName);
+  const notes = item.labels.map(label => spell(root, label));
+  const items = scaleItems();
+  if (entry.revealed && !entry.seen) {
+    entry.seen = true;
+    scaleStats.reviewed++;
+    store.set('jazz-scale-stats', scaleStats);
+  }
+
+  $('#scaleCategory').textContent = `${item.group} · ${kindLabel(item)}`;
+  $('#scaleQuestion').textContent = `${pretty(keyName)} ${item.name}`;
+  $('#scaleDescription').textContent = item.description;
+  $('#scaleFormula').textContent = item.labels.map(pretty).join('  ·  ');
+  $('#scaleAnswer').innerHTML = entry.revealed
+    ? toneRow(notes)
+    : '<div class="practice-prompt">Play or sing the pattern, then reveal the notes.</div>';
+  const reveal = $('#scaleReveal');
+  reveal.textContent = entry.revealed ? 'HIDE NOTES' : 'SHOW NOTES';
+  reveal.className = entry.revealed ? '' : 'primary';
+  $('#scalePrev').disabled = lab.index === 0;
+
+  const select = $('#scaleMaterial');
+  select.innerHTML = SCALE_GROUPS.map(group => {
+    const groupItems = items.filter(i => i.group === group);
+    return groupItems.length ? `<optgroup label="${escapeHtml(group)}">${groupItems.map(i => option(i.id, i.name, entry.id)).join('')}</optgroup>` : '';
+  }).join('');
+  if (!items.some(i => i.id === entry.id)) select.insertAdjacentHTML('afterbegin', option('', '—', ''));
+  select.value = items.some(i => i.id === entry.id) ? entry.id : '';
+
+  renderScaleReference(entry);
+  if (view === 'scales') renderAside();
+}
+
+function renderScaleReference(entry) {
+  const items = scaleItems();
+  const grouped = SCALE_GROUPS.map(group => ({ group, items: items.filter(i => i.group === group) })).filter(g => g.items.length);
+  $('#scaleReference').innerHTML =
+    `<div class="reference-heading"><div><span class="eyebrow">REFERENCE INDEX</span><h3>Everything in ${pretty(ROOTS[entry.pc])}</h3></div><span class="reference-count">${items.length} patterns</span></div>` +
+    grouped.map(({ group, items: groupItems }) => `
+      <section class="reference-group"><h4>${escapeHtml(group)}</h4><div class="reference-table">
+        <div class="reference-row reference-head"><span>Pattern</span><span>Formula</span><span>Notes</span></div>
+        ${groupItems.map(item => {
+          const keyName = scaleKeyName(entry.pc, item);
+          const respelled = keyName !== ROOTS[entry.pc] ? ` · as ${pretty(keyName)}` : '';
+          return `<button class="reference-row${item.id === entry.id ? ' current' : ''}" data-material="${item.id}">
+            <span><strong>${item.name}</strong><small>${kindLabel(item)}${respelled}</small></span>
+            <span class="formula">${item.labels.map(pretty).join(' ')}</span>
+            <span class="reference-notes">${item.labels.map(label => pretty(spell(parseNote(keyName), label).name)).join(' · ')}</span>
+          </button>`;
+        }).join('')}
+      </div></section>`).join('');
+}
+
+function initScaleLab() {
+  $('#scaleKey').innerHTML = option('all', 'All keys', scaleSettings.key) + ALL_PCS.map(pc => option(pc, pretty(ROOTS[pc]), scaleSettings.key)).join('');
+  $('#scaleSet').innerHTML = Object.entries(SCALE_SETS).map(([id, [label]]) => option(id, label, scaleSettings.set)).join('');
+  $('#scaleOrder').value = scaleSettings.order;
+  $('#scaleSession').value = scaleSettings.session;
+  const save = () => store.set('jazz-scale-settings', scaleSettings);
+
+  $('#scaleKey').addEventListener('change', event => {
+    scaleSettings.key = event.target.value === 'all' ? 'all' : +event.target.value;
+    save();
+    if (scaleSettings.key === 'all') renderScale();
+    else pushScale({ id: labEntry().id, pc: scaleSettings.key });
+  });
+  $('#scaleSet').addEventListener('change', event => {
+    scaleSettings.set = event.target.value;
+    save();
+    if (scaleItems().some(item => item.id === labEntry().id)) renderScale();
+    else pushScale(nextScalePick());
+  });
+  $('#scaleOrder').addEventListener('change', event => { scaleSettings.order = event.target.value; save(); renderScale(); });
+  $('#scaleSession').addEventListener('change', event => {
+    scaleSettings.session = event.target.value;
+    save();
+    labEntry().revealed = scaleSettings.session === 'study';
+    renderScale();
+  });
+  $('#scaleMaterial').addEventListener('change', event => {
+    if (event.target.value) pushScale({ id: event.target.value, pc: labEntry().pc });
+  });
+  $('#scaleReference').addEventListener('click', event => {
+    const row = event.target.closest('[data-material]');
+    if (row) {
+      pushScale({ id: row.dataset.material, pc: labEntry().pc });
+      $('#scaleView').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+  $('#scaleReveal').addEventListener('click', toggleScaleNotes);
+  $('#scalePlay').addEventListener('click', playScale);
+  $('#scalePrev').addEventListener('click', () => moveScale(-1));
+  $('#scaleNext').addEventListener('click', () => moveScale(1));
+  pushScale(nextScalePick());
+}
+
+/* ───────────────────────────── Views ───────────────────────────── */
+
+function showView(name) {
+  view = name;
+  const scales = name === 'scales';
+  $('#chordView').hidden = scales;
+  $('#scaleView').hidden = !scales;
+  $('#chordsTab').setAttribute('aria-selected', !scales);
+  $('#scalesTab').setAttribute('aria-selected', scales);
+  // Invisible rather than removed, so the header keeps its width and the tab switcher never moves.
+  $('#settingsButton').style.visibility = scales ? 'hidden' : '';
+  $('#indexButton').style.visibility = scales ? 'hidden' : '';
+  $('#resetStats').hidden = scales;
+  if (scales) togglePanel('settings', false);
+  for (const title of document.querySelectorAll('#pageTitle span')) title.hidden = title.dataset.view !== name;
+  document.title = scales ? 'Scale & Arpeggio Practice' : 'Jazz Chord Tone Trainer';
+  history.replaceState(null, '', scales ? '#scales' : location.pathname + location.search);
+  renderAside();
+  clock.sync();
+}
+
+/* ───────────────────────────── Keyboard ─────────────────────────────
+   Shortcuts sit on the bottom two letter rows plus arrows, Space and Return:
+   ←/Z/A/, previous · Space/↑/X/S answer · →/C/D/. next · V drill ·
+   ↓/B// settings · M play · Esc closes panels. They keep working in the
+   answer box, where letters are left for typing. */
+
+let keyboardNavigation = false;
+addEventListener('pointerdown', () => { keyboardNavigation = false; }, true);
+addEventListener('keydown', event => { if (event.key === 'Tab') keyboardNavigation = true; }, true);
+
+function enterKey() {
+  const entry = current();
+  if (isQuiz(entry.mode) && !entry.result) submitAnswer();
+  else go(1);
+}
+
+function cycleMode() {
+  const at = MODES.findIndex(m => m.id === settings.mode);
+  changeMode(MODES[(at + 1) % MODES.length].id);
+}
+
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+  const target = event.target instanceof Element ? event.target : document.body;
+  const inAnswer = target.id === 'answerInput';
+  if (!inAnswer && target.matches('textarea, [contenteditable], input:not([type=checkbox]):not([type=radio])')) return;
+
+  const key = event.key;
+  const letter = !inAnswer && key.length === 1 ? key.toLowerCase() : '';
+  const space = event.code === 'Space' || key === ' ';
+  const navigationKey = space || ['Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key);
+  // Someone tabbing around the page gets the control's own behaviour for these keys.
+  if (!inAnswer && navigationKey && keyboardNavigation && target.closest('button, select, input, a, tr[tabindex]')) return;
+
+  let action;
+  if (key === 'Escape') action = () => togglePanel('settings', false);
+  else if (key === 'ArrowLeft' || 'za,'.includes(letter || '-')) action = () => (view === 'scales' ? moveScale(-1) : go(-1));
+  else if (key === 'ArrowRight' || 'cd.'.includes(letter || '-')) action = () => (view === 'scales' ? moveScale(1) : go(1));
+  else if (key === 'ArrowUp' || space || 'xs'.includes(letter || '-')) action = () => (view === 'scales' ? toggleScaleNotes() : setRevealed(!current().revealed));
+  else if (key === 'Enter') action = () => (view === 'scales' ? moveScale(1) : enterKey());
+  else if (letter === 'm') action = () => (view === 'scales' ? playScale() : playChord());
+  else if (letter === 'l') action = toggleTheme;
+  else if (view === 'chords' && letter === 'v') action = cycleMode;
+  else if (view === 'chords' && (key === 'ArrowDown' || letter === 'b' || letter === '/')) action = () => togglePanel('settings');
+
+  if (!action) return;
+  event.preventDefault();
+  event.stopPropagation();
+  action();
+  if (view === 'chords' && inAnswer && !$('#quiz').hidden) $('#answerInput').focus({ preventScroll: true });
+}, true);
+
+/* ───────────────────────────── Wiring ───────────────────────────── */
+
+function syncThemeButton() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  $('#themeButton').setAttribute('aria-pressed', String(dark));
+  $('#themeButton').title = dark ? 'Light mode (L)' : 'Dark mode (L)';
+}
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('jazz-chord-theme', next); } catch { /* private mode */ }   // plain string: read by the <head> script
+  syncThemeButton();
+}
+$('#themeButton').addEventListener('click', toggleTheme);
+syncThemeButton();
+$('#settingsButton').addEventListener('click', () => togglePanel('settings'));
+$('#indexButton').addEventListener('click', () => togglePanel('appendix'));
+$('#chordsTab').addEventListener('click', () => showView('chords'));
+$('#scalesTab').addEventListener('click', () => showView('scales'));
+$('#reveal').addEventListener('click', () => setRevealed(!current().revealed));
+$('#play').addEventListener('click', playChord);
+$('#previous').addEventListener('click', () => go(-1));
+$('#next').addEventListener('click', () => go(1));
+$('#pauseButton').addEventListener('click', () => { trainer.userPaused = !trainer.userPaused; clock.sync(); });
+$('#quiz').addEventListener('submit', event => { event.preventDefault(); submitAnswer(); });
+$('#answerInput').addEventListener('input', () => {
+  current().answer = $('#answerInput').value;
+  clock.sync();
+});
+$('#resetStats').addEventListener('click', () => {
+  if (!confirm('Reset all chord statistics?')) return;
+  stats = freshStats();
+  saveStats();
+  renderAside();
+});
+document.addEventListener('visibilitychange', () => clock.sync());
+
+renderSettings();
+bindSettings();
+renderIndex();
+pushEntry(makeEntry(settings.mode));
+initScaleLab();
+showView(location.hash === '#scales' ? 'scales' : 'chords');
+</script>
+</body>
+</html>
