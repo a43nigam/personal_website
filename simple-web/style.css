@@ -1,9 +1,18 @@
 /* Ortica Linear by Collletttivo, SIL Open Font License (assets/fonts/ortica/OFL.txt).
-   Light is the normal weight; headings and <strong> use Bold. */
+   Body text uses Regular (500); headings and <strong> use Bold. Light (400) is the thinner
+   weight the site used before; set the font-weight lines marked "Regular" back to 400 for it. */
 @font-face {
   font-family: "Ortica";
   src: url("assets/fonts/ortica/OrticaLinear-Light.woff2") format("woff2");
   font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Ortica";
+  src: url("assets/fonts/ortica/OrticaLinear-Regular.woff2") format("woff2");
+  font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
@@ -17,16 +26,20 @@
 }
 
 :root {
-  /* "Slate": dark blue-grey, warm off-white text, amber links. */
-  --bg-color: #2d3640;
-  --text-primary: #e9e5dd;
-  --text-secondary: #c6c5c1;
-  --text-hover: #ffffff;
-  --border-color: rgba(233, 229, 221, 0.22);
-  --link-color: #e6b27a;
-  /* Both 0 = smooth, flat background. For texture and darker edges, try 0.36 and 0.3. */
+  /* "Stone": warm light grey, near-black text, rust links. */
+  --bg-color: #d9d6cf;
+  --text-primary: #262420;
+  --text-secondary: #44423e;
+  --text-hover: #000000;
+  --border-color: rgba(38, 36, 32, 0.2);
+  --link-color: #84401f;
+  /* Smooth with shaded edges: no grain, softly darker toward the window edges.
+     0 and 0 is a flat background; 0.42 grain adds texture toward the edges. */
   --grain-opacity: 0;      /* texture toward the edges */
-  --shade-opacity: 0;      /* how dark the edges get */
+  --shade-opacity: 0.1;    /* how dark the edges get */
+  /* Previous dark version, "Slate" (smooth):
+     --bg-color: #2d3640; --text-primary: #e9e5dd; --text-secondary: #c6c5c1; --text-hover: #ffffff;
+     --border-color: rgba(233, 229, 221, 0.22); --link-color: #e6b27a; --grain-opacity: 0; --shade-opacity: 0; */
   /* Previous light version (cream paper, dark ink, brown links). "Oat" was the same with
      --bg-color: #e3d9c4. To go back, swap these in:
      --bg-color: #fff6e4; --text-primary: #241e16; --text-secondary: #393126; --text-hover: #000000;
@@ -46,6 +59,7 @@ body {
   font-family: var(--font-family);
   background-color: var(--bg-color);
   color: var(--text-primary);
+  font-weight: 500;   /* Regular */
   line-height: 1.5;
   min-height: 100vh;
   display: flex;
@@ -90,7 +104,7 @@ p {
   color: var(--text-secondary);
   font-size: 0.92rem;
   /* text-sm */
-  font-weight: 400;
+  font-weight: 500;   /* Regular */
   margin: 0 0 1rem 0;
   /* Bottom margin for paragraphs */
 }
@@ -168,7 +182,7 @@ p {
 .project-title {
   font-size: 0.92rem;
   /* text-sm */
-  font-weight: 450;
+  font-weight: 500;   /* Regular */
   transition: color 0.2s;
   margin-left: -0.3rem;
 }
