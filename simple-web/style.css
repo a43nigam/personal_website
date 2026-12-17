@@ -17,13 +17,21 @@
 }
 
 :root {
-  /* "Oat": warm tan paper, dark ink, rust links. */
-  --bg-color: #e3d9c4;
-  --text-primary: #241e16;
-  --text-secondary: #393126;
-  --text-hover: #000000;
-  --border-color: rgba(44, 36, 27, 0.22);
-  --link-color: rgb(101, 54, 32);
+  /* "Slate": dark blue-grey, warm off-white text, amber links. */
+  --bg-color: #2d3640;
+  --text-primary: #e9e5dd;
+  --text-secondary: #c6c5c1;
+  --text-hover: #ffffff;
+  --border-color: rgba(233, 229, 221, 0.22);
+  --link-color: #e6b27a;
+  /* Both 0 = smooth, flat background. For texture and darker edges, try 0.36 and 0.3. */
+  --grain-opacity: 0;      /* texture toward the edges */
+  --shade-opacity: 0;      /* how dark the edges get */
+  /* Previous light version (cream paper, dark ink, brown links). "Oat" was the same with
+     --bg-color: #e3d9c4. To go back, swap these in:
+     --bg-color: #fff6e4; --text-primary: #241e16; --text-secondary: #393126; --text-hover: #000000;
+     --border-color: rgba(44, 36, 27, 0.22); --link-color: rgb(101, 54, 32);
+     --grain-opacity: 0.42; --shade-opacity: 0.1; */
   /* Ortica (self-hosted below); Georgia shows while it loads. Previous (system sans):
      ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif */
   --font-family: "Ortica", Georgia, serif;
@@ -170,13 +178,10 @@ p {
   display: flex;
   align-items: center;
   color: var(--text-secondary);
-  margin-bottom: 2;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
+  width: fit-content;   /* only the arrow and word are clickable, not the whole row */
   font-size: 1rem;
-  padding: 0;
+  line-height: normal;
+  text-decoration: none;
 }
 
 .back-button:hover {
@@ -198,8 +203,9 @@ p {
   font-size: 0.92rem;
 }
 
-/* Shaded background: smooth in the middle, falling into a soft, slightly grainy shadow toward
-   the edges of the window. Both layers are fixed behind the page content. */
+/* Optional shaded background, off while --grain-opacity and --shade-opacity are 0: smooth in the
+   middle, falling into a soft, slightly grainy shadow toward the edges of the window. Both layers
+   are fixed behind the page content. */
 .container {
   position: relative;
   z-index: 1;
@@ -214,7 +220,7 @@ body::before {
   pointer-events: none;
   background: url("assets/grain.png") 0 0 / 192px 192px;
   mix-blend-mode: overlay;
-  opacity: 0.42;
+  opacity: var(--grain-opacity);
   -webkit-mask-image: radial-gradient(ellipse 80% 75% at 50% 38%, transparent 32%, #000 100%);
   mask-image: radial-gradient(ellipse 80% 75% at 50% 38%, transparent 32%, #000 100%);
 }
@@ -226,7 +232,7 @@ body::after {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse 80% 75% at 50% 38%, transparent 36%, rgba(0, 0, 0, 0.1) 100%);
+  background: radial-gradient(ellipse 80% 75% at 50% 38%, transparent 36%, rgba(0, 0, 0, var(--shade-opacity)) 100%);
 }
 
 /* Section headings and table of contents in project write-ups. toc.js fills <nav class="toc">
