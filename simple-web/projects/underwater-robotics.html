@@ -54,42 +54,49 @@
             <nav class="toc" aria-label="Contents"></nav>
 
             <h2>Context</h2>
-            <div class="mb-4">
-                In 2025, I received a grant from Tyler Cowen (Emergent Ventures) to develop underwater robotics and
-                infrastructure. The goal was to create a prototype of an underwater charging dock for autonomous
-                underwater vehicles (AUVs) to charge their batteries while they are submerged. I believe that this will enable AUVs to
-                operate for longer periods of time and perform more complex tasks, eventually allowing for more
-                cost-effective and distributed AUVs for military and commercial applications.
+                <div class="mb-4">
+                    <div>
+                        In 2025, I received a grant from Tyler Cowen (Emergent Ventures) to develop underwater robotics and infrastructure. The goal was to create a prototype of an underwater charging dock for autonomous underwater vehicles (AUVs) to charge their batteries while they are submerged. I believe that this will enable AUVs to operate for longer periods of time and perform more complex tasks, eventually allowing for more cost-effective and distributed AUVs for military and commercial applications.
+                    </div>
+                    
+                    <br>
 
-            </div>
+                    <div>
+                        I originally set out to develop both vehicles and docks; I had been thinking about subsea technology and UUVs for a couple years, and felt that the best way to udnerstand the engineering behind this technology was to try building it. I made an initial design for a vehicle, but found that it was far less interesting than thinking about charging docks. Underwater vehicles have been made in all sorts of forms for decades now, and in my opinion, the most interesting problems to be solved exist outside of the vehicle.
+                    </div>
 
-            <div class="mb-4">
-                I originally set out to develop both vehicles and docks; I had been thinking about subsea technology and UUVs for a couple years, and felt that the best way to udnerstand the engineering behind this technology was to try building it. I made an initial design for a vehicle, but found that it was far less interesting than thinking about charging docks. Underwater vehicles have been made in all sorts of forms for decades now, and in my opinion, the most interesting problems to be solved exist outside of the vehicle. 
+                    <br>
 
-                <br><br>
-                
-                The simplest underwater vehicle consists of a sealed tube with control electronics inside of it connected to various sensors and motors outside of it. The primary challenges and trades in making this hypopthetical vehicle functional are:
-                <ul>
-                    <li><b>Control:</b> whether the vehicle is tether or autonomous, there needs to be some system which controls how the vehicle behaves</li>
-                    <li><b>Communication:</b> vehicle <-> surface could use a tether, or could happen via radio when the vehicle surfaces. Vehicle <-> vehicle is much more complex and requires either acoustic modems (very complex and low bandwidth) or optical modems (i.e. lasers + photodiodes) which are high bandwidth but work at distances on the order of meters.</li>
-                    <li><b>Mechanical integrity:</b> it's obviously important to prevent water from ingressing. At greater depths, hull fatigue can cause housings to crack via hoop stress. This affects all housings, connectors, actuators, and sensors which touch water.</li>
-                </ul>
+                    <div>
+                        The simplest underwater vehicle consists of a sealed tube with control electronics inside of it connected to various sensors and motors outside of it. The primary challenges and trades in making this hypopthetical vehicle functional are:
+                        <ul>
+                            <li><b>Control:</b> whether the vehicle is tether or autonomous, there needs to be some system which controls how the vehicle behaves</li>
+                            <li><b>Communication:</b> vehicle <-> surface could use a tether, or could happen via radio when the vehicle surfaces. Vehicle <-> vehicle is much more complex and requires either acoustic modems (very complex and low bandwidth) or optical modems (i.e. lasers + photodiodes) which are high bandwidth but work at distances on the order of meters.</li>
+                            <li><b>Mechanical integrity:</b> it's obviously important to prevent water from ingressing. At greater depths, hull fatigue can cause housings to crack via hoop stress. This affects all housings, connectors, actuators, and sensors which touch water.</li>
+                        </ul>
 
-                Fortunately, these big challenges have mostly been solved over the many decades during which subsea vehicles have been developed! In fact, most solutions to these problems are readily available through open sourced software or COTS hardware:
-                <ul>
-                    <li>Autonomy and control are well developed with things like Ardupilot and PX4 (including NDAA compliant hardware)</li>
-                    <li>There are many COTS connectors designed to work underwater for tethered connections, and the same goes for acoustic and optical modems for </li>
-                    <li>asdf</li>
-                </ul>
-                
-                Given all this, I believe that the interesting problems related to <em>vehicle</em> engineering have been, for the most part, solved and commercialized. Despite this, underwater vehicles haven't really proliferated the marine industry to a significant extent. 
+                        Fortunately, these big challenges have mostly been solved over the many decades during which subsea vehicles have been developed! In fact, most solutions to these problems are readily available through open sourced software or COTS hardware:
+                        <ul>
+                            <li>Autonomy and control are well developed with things like Ardupilot and PX4 (including NDAA compliant hardware)</li>
+                            <li>Tethers are straightforward, and the same goes for acoustic and optical modems for communication between vehicles. These are hard problems but they have been solved and their solutions made widely available</li>
+                            <li>It's not hard to find waterproof enclosures; many easily obtained commercial options can work at significant depths. </li>
+                        </ul>
+                        
+                        And of course, if you don't want to spend all the effort it takes to design a vehicle and address these issues one-by-one, you can easily COTS underwater vehicles. Given all this, I believe that the interesting problems related to <em>vehicle</em> engineering have been, for the most part, solved and commercialized. Despite this, underwater vehicles haven't really proliferated the marine industry to a significant extent.
+                    </div>
 
+                    <br>
 
-            </div>
+                    <div>
+                        I have a thesis for why proliferation is not where it could be <strong>here.</strong>
+                    </div>
+                </div>
 
             <h2>Design</h2>
             <div class="mb-4">
-                <!-- Design write-up goes here. -->
+                <div>
+                    
+                </div>
             </div>
 
             <h2>Test</h2>
